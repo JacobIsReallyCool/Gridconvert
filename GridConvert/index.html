@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14181b">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Grid Convert</title><style>
+body{font:17px system-ui;background:#14181b;color:#f2f2f2;margin:0 auto;max-width:560px;padding:16px}
+h1{font-size:22px}input,button{font:inherit;border-radius:10px;border:1px solid #555;padding:12px;background:#22282d;color:inherit;box-sizing:border-box}
+input[type=text]{width:100%;margin:4px 0}button{background:#d9601a;border:0;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #333;padding:10px 0}.row div{flex:1;overflow-wrap:anywhere}
+small{color:#aab}.warn{color:#ffd54a;font-weight:600}.sec{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+</style></head><body>
+<h1>Grid Convert</h1><small>Works offline. WGS84 datum only. NAD27 map grids will be off. v1.0</small>
+<input type="text" id="in" placeholder="Paste any lat/long, UTM or MGRS" autocomplete="off" autocorrect="off" spellcheck="false">
+<div id="msg" class="warn" role="status"></div><div id="out"></div>
+<input type="text" id="name" placeholder="Point name (e.g. H-1, DP 3)">
+<div class="sec"><button id="save">Save point</button></div>
+<h2>Saved points</h2><div id="list"></div>
+<div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
+<p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p>
+<script>
+// WGS84 only
+const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
+const AR=A/(1+n)*(1+n*n/4+n**4/64);
+const AL=[n/2-2*n*n/3+5*n**3/16+41*n**4/180,13*n*n/48-3*n**3/5+557*n**4/1440,61*n**3/240-103*n**4/140,49561*n**4/161280];
+const BE=[n/2-2*n*n/3+37*n**3/96-n**4/360,n*n/48+n**3/15-437*n**4/1440,17*n**3/480-37*n**4/840,4397*n**4/161280];
+const BANDS="CDEFGHJKLMNPQRSTUVWX",COLS=["ABCDEFGH","JKLMNPQR","STUVWXYZ"],ROWS="ABCDEFGHJKLMNPQRSTUV";
+const bandOf=la=>BANDS[Math.min(19,Math.floor((la+80)/8))];
+function zoneOf(la,lo){let z=Math.floor((lo+180)/6)%60+1;
+ if(la>=56&&la<64&&lo>=3&&lo<12)z=32;
+ if(la>=72&&lo>=0&&lo<42)z=lo<9?31:lo<21?33:lo<33?35:37;return z}
+function toUTM(la,lo,z){if(la<-80||la>84)throw Error("Outside UTM/MGRS coverage (80°S to 84°N)");
+ z=z||zoneOf(la,lo);let dl=(lo-(z*6-183))*R;dl=Math.atan2(Math.sin(dl),Math.cos(dl));
+ const s=Math.sin(la*R),t=Math.sinh(Math.atanh(s)-E*Math.atanh(E*s));
+ const x=Math.atan2(t,Math.cos(dl)),y=Math.atanh(Math.sin(dl)/Math.hypot(1,t));let X=x,Y=y;
+ AL.forEach((a,i)=>{const j=2*(i+1);X+=a*Math.sin(j*x)*Math.cosh(j*y);Y+=a*Math.cos(j*x)*Math.sinh(j*y)});
+ return{z,south:la<0,band:bandOf(la),e:500000+K0*AR*Y,n:K0*AR*X+(la<0?1e7:0)}}
+function fromUTM(z,south,e,nn){const x=(nn-(south?1e7:0))/(K0*AR),y=(e-500000)/(K0*AR);let X=x,Y=y;
+ BE.forEach((b,i)=>{const j=2*(i+1);X-=b*Math.sin(j*x)*Math.cosh(j*y);Y-=b*Math.cos(j*x)*Math.sinh(j*y)});
+ const tp=Math.sin(X)/Math.hypot(Math.sinh(Y),Math.cos(X)),dl=Math.atan2(Math.sinh(Y),Math.cos(X));let t=tp;
+ for(let i=0;i<8;i++){const s=Math.sinh(E*Math.atanh(E*t/Math.hypot(1,t))),ti=t*Math.hypot(1,s)-s*Math.hypot(1,t);
+  t+=(tp-ti)/Math.hypot(1,ti)*(1+(1-E*E)*t*t)/((1-E*E)*Math.hypot(1,t))}
+ let lo=z*6-183+dl/R;lo=((lo+540)%360)-180;return{lat:Math.atan(t)/R,lon:lo}}
+function toMGRS(la,lo,d=5){const u=toUTM(la,lo),c=COLS[(u.z-1)%3][Math.floor(u.e/1e5)-1],
+ r=ROWS[(Math.floor(u.n/1e5)+(u.z%2?0:5))%20],p=v=>String(Math.floor(v%1e5/10**(5-d))).padStart(d,"0");
+ return`${u.z}${u.band} ${c}${r} ${p(u.e)} ${p(u.n)}`}
+function fromMGRS(z,band,c,r,digits){const col=COLS[(z-1)%3].indexOf(c),row=ROWS.indexOf(r),d=digits.length/2;
+ if(z<1||z>60||col<0||row<0||!Number.isInteger(d)||d>5)throw Error("Not a valid MGRS grid. Check zone, letters and digit count (digits must be even).");
+ const m=10**(5-d),e=(col+1)*1e5+(d?+digits.slice(0,d)*m:0),base=((row-(z%2?0:5)+20)%20)*1e5+(d?+digits.slice(d)*m:0);
+ const bi=BANDS.indexOf(band),lo=-80+bi*8,hi=bi==19?84:lo+8,south=bi<10;
+ for(let k=0;k<5;k++){const nn=base+k*2e6,p=fromUTM(z,south,e,nn),mid=fromUTM(z,south,e+m/2,nn+m/2);
+  // accept squares that overlap the band
+  const top=fromUTM(z,south,e+m/2,nn+m).lat;
+  if(top>=lo-1e-6&&p.lat<hi&&(mid.lat>=lo-.9&&mid.lat<hi+.9))return{lat:p.lat,lon:p.lon,size:m}}
+ throw Error("That 100 km square does not exist in band "+band+". Check the letters.")}
+
+function parse(raw){
+ let s=String(raw).toUpperCase().replace(/[’‘′´`]/g,"'").replace(/[”“″]|''/g,'"').replace(/º/g,"°").replace(/−/g,"-").trim();
+ if(!s)throw Error("Enter a coordinate");const notes=[];
+ let m=s.replace(/\s+/g,"").match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
+ if(m){const p=fromMGRS(+m[1],m[2],m[3],m[4],m[5]);if(p.size>1)notes.push(`MGRS names a ${p.size} m square. Point shown is its southwest corner.`);return{lat:p.lat,lon:p.lon,type:"MGRS",notes}}
+ m=s.match(/^(\d{1,2})\s*([C-HJ-NP-X])[\s,]+(\d{6}(?:\.\d+)?)\s*(?:M?E)?[\s,]+(\d{1,8}(?:\.\d+)?)\s*(?:M?N)?$/);
+ if(m){const z=+m[1],L=m[2],e=+m[3],nn=+m[4];if(z<1||z>60||e<100000||e>900000||nn>1e7)throw Error("UTM value out of range");
+  let south=L<"N",p=fromUTM(z,south,e,nn);
+  if(bandOf(p.lat)!==L){
+   if(L==="N"){south=false;p=fromUTM(z,south,e,nn);notes.push("Read N as Northern Hemisphere.")}
+   else if(L==="S"){south=true;p=fromUTM(z,south,e,nn);notes.push("CHECK: read S as SOUTHERN Hemisphere.")}
+   else throw Error(`Northing does not fall in band ${L}. Check the grid.`)}
+  if(p.lat<-80||p.lat>84)throw Error("UTM value out of range");return{lat:p.lat,lon:p.lon,type:"UTM",notes}}
+ // latitude / longitude
+ s=s.replace(/LAT(ITUDE)?|LON(G|GITUDE)?|:/g," ").replace(/NORTH/g,"N").replace(/SOUTH/g,"S").replace(/EAST/g,"E").replace(/WEST/g,"W");
+ if(/[^0-9NSEW\s.,°'"\/;X+-]/.test(s))throw Error("Unrecognized format");
+ const tk=s.match(/[NSEW]|[+-]?\d+(\.\d+)?|[,;\/X]/g)||[];let parts=[],cur={v:[],h:null};
+ const push=()=>{if(cur.v.length){parts.push(cur);cur={v:[],h:null}}};
+ const hemiFirst=/^[NSEW]$/.test(tk[0]);
+ for(const t of tk){
+  if(/[NSEW]/.test(t)){if(hemiFirst){push();cur.h=t}else{if(!cur.v.length||cur.h)throw Error("Hemisphere letters are inconsistent");cur.h=t;push()}}
+  else if(/[,;\/X]/.test(t))push();else cur.v.push(t)}
+ push();
+ if(parts.length===1&&!parts[0].h&&parts[0].v.length%2===0){const v=parts[0].v,h=v.length/2;
+  if(h===1||v[h].startsWith("-"))parts=[{v:v.slice(0,h)},{v:v.slice(h)}];
+  else throw Error("Can't tell where latitude ends. Add a comma or N/W letters.")}
+ if(parts.length!==2)throw Error("Need one latitude and one longitude");
+ if(/[EW]/.test(parts[0].h||"")||/[NS]/.test(parts[1].h||"")){
+  if(/[EW]/.test(parts[0].h||"")&&/[NS]/.test(parts[1].h||""))parts.reverse();else throw Error("Hemisphere letters don't match latitude/longitude")}
+ const val=(p,max)=>{const[d,mi,se]=p.v;if(p.v.length>3)throw Error("Too many numbers. Check the format.");
+  const dv=Math.abs(+d),mv=+(mi||0),sv=+(se||0);
+  if((mi!==undefined&&(d.includes(".")||/^[+-]/.test(mi)))||(se!==undefined&&(mi.includes(".")||/^[+-]/.test(se))))throw Error("Decimals or signs are in the wrong place");
+  if(mv>=60||sv>=60)throw Error("Minutes and seconds must be under 60");
+  let r=dv+mv/60+sv/3600;if(r>max)throw Error(`Value over ${max}°`);
+  if(d.startsWith("-")&&p.h)throw Error("Use a minus sign OR a hemisphere letter, not both");
+  return d.startsWith("-")||p.h==="S"||p.h==="W"?-r:r};
+ const lat=val(parts[0],90),lon=val(parts[1],180),k=Math.max(parts[0].v.length,parts[1].v.length);
+ if(!parts[1].h&&lon>0)notes.push("CHECK: longitude has no W or minus sign, so this is EAST. US points need W.");
+ return{lat,lon,type:["Decimal degrees","Degrees decimal minutes","Degrees minutes seconds"][k-1],notes}}
+
+function formats(lat,lon){
+ const one=(v,pos,neg,mode)=>{const h=v<0?neg:pos,a=Math.abs(v);
+  if(mode===1){const t=Math.round(a*60*1e4);return`${Math.floor(t/6e5)}° ${(t%6e5/1e4).toFixed(4).padStart(7,"0")}' ${h}`}
+  const t=Math.round(a*3600*100),d=Math.floor(t/360000),mi=Math.floor(t%360000/6000);
+  return`${d}° ${String(mi).padStart(2,"0")}' ${(t%6000/100).toFixed(2).padStart(5,"0")}" ${h}`};
+ const o={"Decimal degrees":`${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+  "Degrees decimal minutes":`${one(lat,"N","S",1)}, ${one(lon,"E","W",1)}`,
+  "Degrees minutes seconds":`${one(lat,"N","S",2)}, ${one(lon,"E","W",2)}`};
+ if(lat>=-80&&lat<=84){const u=toUTM(lat,lon);o.UTM=`${u.z}${u.band} ${Math.round(u.e)} ${Math.round(u.n)}`;o["MGRS / USNG"]=toMGRS(lat,lon)}
+ return o}
+
+
+const $=i=>document.getElementById(i);let cur=null,pts=[];
+try{pts=JSON.parse(localStorage.getItem("pts"))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem("pts",JSON.stringify(pts))}catch(e){$("msg").textContent="Could not save on this device. Export now."}};
+function copy(t,b){const done=ok=>{b.textContent=ok?"Copied":"Select text";setTimeout(()=>b.textContent="Copy",1200)};
+ const old=()=>{const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();done(ok)};
+ navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done(1),old):old()}
+function row(box,label,text){const r=document.createElement("div");r.className="row";const d=document.createElement("div"),s=document.createElement("small");
+ s.textContent=label;d.append(s,document.createElement("br"),text);const b=document.createElement("button");b.textContent="Copy";b.onclick=()=>copy(text,b);r.append(d,b);box.append(r);return r}
+function show(){$("out").textContent="";$("msg").textContent="";cur=null;if(!$("in").value.trim())return;
+ try{cur=parse($("in").value);$("msg").textContent=cur.notes.join(" ");row($("out"),"Read as",cur.type).lastChild.remove();
+  for(const[k,v]of Object.entries(formats(cur.lat,cur.lon)))row($("out"),k,v)}catch(e){cur=null;$("out").textContent="";$("msg").textContent=e.message}}
+function list(){$("list").textContent="";pts.forEach((p,i)=>{const r=row($("list"),p.name,formats(p.lat,p.lon)["Degrees decimal minutes"]);
+ const o=document.createElement("button");o.textContent="Open";o.onclick=()=>{$("in").value=p.lat.toFixed(6)+", "+p.lon.toFixed(6);$("name").value=p.name;show();scrollTo(0,0)};
+ const x=document.createElement("button");x.textContent="✕";x.onclick=()=>{if(confirm("Delete "+p.name+"?")){pts.splice(i,1);store();list()}};r.append(o,x)})}
+$("in").oninput=show;
+$("save").onclick=()=>{if(!cur){$("msg").textContent="Enter a valid coordinate first.";return}
+ pts.push({name:$("name").value.trim()||"Point "+(pts.length+1),lat:cur.lat,lon:cur.lon});store();list();$("name").value=""};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function build(t){const f=v=>v.toFixed(7);
+ if(t==="gpx")return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GridConvert" xmlns="http://www.topografix.com/GPX/1/1">\n'+pts.map(p=>`<wpt lat="${f(p.lat)}" lon="${f(p.lon)}"><name>${esc(p.name)}</name></wpt>`).join("\n")+"\n</gpx>";
+ if(t==="kml")return'<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>\n'+pts.map(p=>`<Placemark><name>${esc(p.name)}</name><Point><coordinates>${f(p.lon)},${f(p.lat)}</coordinates></Point></Placemark>`).join("\n")+"\n</Document></kml>";
+ return"name,latitude,longitude\n"+pts.map(p=>`"${p.name.replace(/"/g,'""')}",${f(p.lat)},${f(p.lon)}`).join("\n")}
+document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{if(!pts.length){$("msg").textContent="No saved points to export.";return}
+ const t=b.dataset.x,type={gpx:"application/gpx+xml",kml:"application/vnd.google-earth.kml+xml",csv:"text/csv"}[t],file=new File([build(t)],"points."+t,{type});
+ const dl=async()=>{const h=window.claude&&await claude.use("downloads");if(h){h.save({filename:file.name,data:file}).catch(()=>{$("msg").textContent="Export was not saved."});return}const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+ navigator.canShare&&navigator.canShare({files:[file]})?navigator.share({files:[file]}).catch(e=>{if(e.name!=="AbortError")dl()}):dl()});
+function csvRows(t){return t.split(/\r?\n/).filter(x=>x.trim()).map(l=>{const o=[];let c="",q=false;for(let i=0;i<l.length;i++){const h=l[i];
+ if(q){if(h==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&!c)q=true;else if(h===","){o.push(c);c=""}else c+=h}o.push(c);return o})}
+function read(text,name){const found=[];let bad=0;const add=(n,la,lo)=>{la=String(la??"").trim();lo=String(lo??"").trim();
+ const a=Number(la),o=Number(lo);if(la&&lo&&Math.abs(a)<=84&&a>=-80&&Math.abs(o)<=180)found.push({name:n||"Imported "+(found.length+1),lat:a,lon:o});else bad++};
+ if(/\.csv$/i.test(name)){const r=csvRows(text.replace(/^\uFEFF/,"")),h=r.shift().map(x=>x.trim().toLowerCase()),col=re=>h.findIndex(x=>re.test(x));
+  const n=col(/^(name|title)$/),a=col(/^lat(itude)?$/),o=col(/^(lon|lng|long|longitude)$/);if(a<0||o<0)throw Error("CSV needs latitude and longitude column headers.");r.forEach(x=>add(x[n],x[a],x[o]))}
+ else{const d=new DOMParser().parseFromString(text,"application/xml");if(d.getElementsByTagName("parsererror").length)throw Error("File is damaged or not GPX/KML.");
+  const nm=e=>e.getElementsByTagName("name")[0]?.textContent.trim();
+  for(const w of d.getElementsByTagName("wpt"))add(nm(w),w.getAttribute("lat"),w.getAttribute("lon"));
+  for(const p of d.getElementsByTagName("Placemark")){const pt=p.getElementsByTagName("Point")[0];if(pt){const c=pt.getElementsByTagName("coordinates")[0]?.textContent.trim().split(",")||[];add(nm(p),c[1],c[0])}else bad++}}
+ return{found,bad}}
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const{found,bad}=read(await f.text(),f.name);pts.push(...found);store();list();
+ $("msg").textContent=`Imported ${found.length} point(s).`+(bad?` Skipped ${bad} (lines, areas or bad values).`:"")}catch(x){$("msg").textContent=x.message}e.target.value=""};
+list();
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+</script></body></html>
