@@ -91,8 +91,8 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v4.0</small>
-<script src="irpg.js"></script>
+<small>WGS84 datum only. NAD27 map grids will be off. v4.1</small>
+
 <script>
 // WGS84 only
 const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
@@ -132,14 +132,20 @@ function fromMGRS(z,band,c,r,digits){const col=COLS[(z-1)%3].indexOf(c),row=ROWS
 function parse(raw){
  let s=String(raw).toUpperCase().replace(/[’‘′´`]/g,"'").replace(/[”“″]|''/g,'"').replace(/º/g,"°").replace(/−/g,"-").trim();
  if(!s)throw Error("Enter a coordinate");const notes=[],fixes=[];
+ const link=s.match(/HTTPS?:\/\/\S+|GEO:\S+/);
+ if(link){const u=link[0].replace(/%2C/g,",").replace(/%20|\+/g,""),N="(-?\\d{1,3}\\.\\d+)",find=r=>u.match(new RegExp(r));
+  const pin=find("!3D"+N+"!4D"+N)||find("[?&](?:Q|LL|QUERY|DESTINATION|DADDR|COORDINATE)="+N+","+N)||find("^GEO:"+N+","+N),mid=pin?null:find("@"+N+","+N),m=pin||mid;
+  if(!m)throw Error("That link has no grid in it. In the map app, copy the coordinates instead.");
+  const la=+m[1],lo=+m[2];if(Math.abs(la)>90||Math.abs(lo)>180)throw Error("The grid in that link is out of range.");
+  return{lat:la,lon:lo,type:"a map link",notes:[],fixes:[mid?"Link had no pin. Used the CENTER of the map view. Verify before use.":"Took the grid from a map link. Check it matches your pin."]}}
  if(/(\d)O|O(\d)/.test(s)){s=s.replace(/(?<=\d)O|O(?=\d)/g,"0");fixes.push("Changed letter O to zero.")}
  if(/^[C-HJ-NP-X]?[A-HJ-NP-Z][A-HJ-NP-V]\d{2,10}$/.test(s.replace(/\s+/g,"")))throw Error("MGRS is missing the zone number (and possibly the band letter). Example: 12S WC 96383 82054.");
  let m=s.replace(/\s+/g,"").match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
  if(m){if(m[5].length%2)throw Error(`MGRS has ${m[5].length} digits. It needs an even number, so one is missing or extra. Re-check the grid.`);
   if(!m[5].length)throw Error("MGRS has no easting or northing digits.");const p=fromMGRS(+m[1],m[2],m[3],m[4],m[5]);if(p.size>1)notes.push(`MGRS names a ${p.size} m square. Point shown is its southwest corner.`);return{lat:p.lat,lon:p.lon,type:"MGRS",notes,fixes}}
- m=s.match(/^(\d{1,2})[\s,]+(\d{6})[\s,]+(\d{7})$/);
+ m=s.match(/^(\d{1,2})[\s,]+0?(\d{6})[\s,]+(\d{7})$/);
  if(m){s=`${m[1]}N ${m[2]} ${m[3]}`;fixes.push("UTM had no band letter. Assumed Northern Hemisphere.")}
- m=s.match(/^(\d{1,2})\s*([C-HJ-NP-X])[\s,]+(\d{6}(?:\.\d+)?)\s*(?:M?E)?[\s,]+(\d{1,8}(?:\.\d+)?)\s*(?:M?N)?$/);
+ m=s.match(/^(\d{1,2})\s*([C-HJ-NP-X])[\s,]+0?(\d{6}(?:\.\d+)?)\s*(?:M?E)?[\s,]+(\d{1,8}(?:\.\d+)?)\s*(?:M?N)?$/);
  if(m){const z=+m[1],L=m[2],e=+m[3],nn=+m[4];if(z<1||z>60||e<100000||e>900000||nn>1e7)throw Error("UTM value out of range");
   let south=L<"N"&&!fixes.some(f=>f.startsWith("UTM had")),p=fromUTM(z,south,e,nn);
   if(bandOf(p.lat)!==L){
@@ -166,6 +172,7 @@ function parse(raw){
  if(parts.length!==2)throw Error(parts.length?"Too many parts. Enter one latitude and one longitude.":"No coordinate found.");
  if(/[EW]/.test(parts[0].h||"")||/[NS]/.test(parts[1].h||"")){
   if(/[EW]/.test(parts[0].h||"")&&/[NS]/.test(parts[1].h||""))parts.reverse();else throw Error("Hemisphere letters don't match latitude/longitude")}
+ if(!parts[0].h&&!parts[1].h&&Math.abs(+parts[0].v[0])>90&&Math.abs(+parts[0].v[0])<=180&&Math.abs(+parts[1].v[0])<=90){parts.reverse();fixes.push("Longitude was entered first. Swapped the order. Verify.")}
  const ints=p=>p.v.length===1?p.v[0].replace(/^[+-]/,"").split(".")[0].length:0;
  if(ints(parts[0])===4&&ints(parts[1])===5){parts.forEach(p=>{const x=p.v[0],neg=x.startsWith("-"),a=x.replace(/^[+-]/,""),i=a.split(".")[0].length-2;p.v=[(neg?"-":"")+a.slice(0,i),a.slice(i)]});fixes.push("Read run-together numbers as degrees and minutes (DDMM.mm).")}
  const val=(p,max)=>{const[d,mi,se]=p.v;if(p.v.length>3)throw Error("Too many numbers. Check the format.");
@@ -355,7 +362,7 @@ const lines=a=>el("div",{className:"formula",textContent:a.join("\n")});
 const ref=(title,a,open)=>el("details",{className:"group"},el("summary",{textContent:title}),lines(a));
 const calc=$("calc"),TOOLS=[["air","Aircraft"],["conv","Conversions"],["erc","ERC And BI"],["fuel","Fuel Run Time"],["spot","Helispot"],["plant","Plant Guide"],["ref","Pocket Reference"],["pump","Pumps And Hoses"],["safety","Safety Zone"],["sling","Sling Loads"],["slope","Slope"],["wx","Weather Report"]];
 const nav=el("div",{className:"sec"});calc.append(el("div",{className:"card center"},nav));
-TOOLS.forEach(([k,t])=>{const b=el("button",{type:"button",textContent:t,onclick:()=>openTool(k)});b.dataset.calc=k;nav.append(b)});
+TOOLS.forEach(([k,t])=>{const b=el("button",{type:"button",textContent:t,onclick:()=>{openTool(k);try{localStorage.setItem("tool",k)}catch(e){}}});b.dataset.calc=k;nav.append(b)});
 const card=(id,title,formula,...k)=>{const c=el("div",{className:"card center",id:"c-"+id,hidden:true},el("h2",{textContent:title}));if(formula)c.append(lines(formula));c.append(...k);calc.append(c);return c};
 
 /* ---------- density altitude, shown only on aviation tools ---------- */
@@ -479,6 +486,8 @@ function pumpCalc(){$("appl").closest(".field").hidden=!(num("apps")>0);const N=
     res.push(`STAGE 1 (supply to tank): ${need} psi = ${fix(loss)} friction ${rise<0?"\u2212":"+"} ${fix(Math.abs(rise*.5))} elevation`);rate("pump 1, "+P1,pts,need,total);
     res.push(`STAGE 2 (tank to nozzle): ${pdp} psi`);rate("pump 2, "+P2,pts2,pdp,total);res.push("The hose rows above are the Stage 2 line, measured from the tank.")}}
   else rate(P1,pts,pdp,total);
+  if(!draft&&num("tank")<0)res.push("Tank size can't be negative.");
+  if(draft&&num("lift")<0)res.push("Suction lift can't be negative.");
   if(!draft){const tank=num("tank");if(tank>0){if(total>0){const left=tank-fill;res.push(left>0?`Tank lasts about ${fix(Math.floor(left/total*10)/10)} min${fill?" after filling hoses":""}, no resupply.`:"WARNING: the hoses hold as much as the tank or more.")}else res.push(`Tank: ${fmt(tank)} gal. Add a nozzle or hose to see how long it lasts.`)}}
   else{const lift=num("lift"),alt=num("siteel"),max=22-Math.max(0,alt??0)/1000;res.push(`Draft limit (IRPG): about ${fix(max)} ft`+(alt===null?" at sea level. Enter site elevation.":""));if(lift!==null)res.push(lift>max?"WARNING: your suction lift is past the draft limit.":"Your suction lift is within the draft limit.")}}
  say("pumpOut",res)}
@@ -500,7 +509,7 @@ const FUEL=[
  ["My Own Equipment","","0","Enter the burn rate from your manual or logs, and pick the fuel."]];
 const fc=card("fuel","Fuel Run Time",["Total burn = burn rate \u00D7 how many","Time = fuel on hand \u00F7 total burn","Fuel needed = hours \u00D7 total burn","Fuel type only changes the mixing oil."],
  group("1. What Are You Running?",field("Equipment",sel("fpre",FUEL.map(f=>f[0]))),field("Burn Rate, Each (gal/hr)",inp("burn")),field("How Many",inp("units",1)),field("Fuel",sel("ftype",[["0","Straight Gasoline Or Diesel, No Oil"],["24","Gas And Oil Mix 24:1"],["40","Gas And Oil Mix 40:1"],["50","Gas And Oil Mix 50:1"]]))),el("div",{className:"formula",id:"fnote"}),
- group("2. What Do You Need To Know?",field("Question",sel("fq",[["time","How Long Will My Fuel Last?"],["gal","How Much Fuel Do I Need?"]])),field("Fuel On Hand (gal)",inp("have")),field("Hours Of Work",inp("need"))),result("fuelOut"));
+ group("2. What Do You Need To Know?",field("Question",sel("fq",[["time","How Long Will It Last?"],["gal","How Much Do I Need?"]])),field("Fuel On Hand (gal)",inp("have")),field("Hours Of Work",inp("need"))),result("fuelOut"));
 function fuel(){const b=num("burn"),n=num("units"),q=$("fq").value,r=+$("ftype").value;show("have",q==="time");show("need",q==="gal");
  say("fnote",[FUEL[$("fpre").selectedIndex][3]]);
  if(!(b>0)||!(n>=1))return say("fuelOut",["Enter a burn rate and how many."]);
@@ -516,7 +525,7 @@ live(fc,fuel);
 /* ---------- safety zone ---------- */
 // Butler slope-wind factor, Table 1: [wind][burn] -> [flat, low, moderate, steep]
 const DELTA=[[[.8,1,1,2],[1,1,1.5,2],[1,1.5,1.5,3]],[[1.5,2,3,4],[2,2,4,6],[2,2.5,5,6]],[[2.5,3,4,6],[3,3,5,7],[3,4,5,10]]];
-const sz=card("safety","Safety Zone",null,group("Method",field("Which Method?",sel("szm",[["irpg","IRPG: Flame Height, Calm, Flat"],["ws","Wind And Slope (Research)"]]))),el("div",{className:"formula",id:"szNote"}),
+const sz=card("safety","Safety Zone",null,group("Method",field("Which Method?",sel("szm",[["irpg","IRPG: Calm, Flat"],["ws","Wind And Slope"]]))),el("div",{className:"formula",id:"szNote"}),
  group("Your Numbers",field("Max Flame Height (ft)",inp("szf")),field("Vegetation Height (ft)",inp("szv")),field("Wind Speed (mph)",inp("szw")),field("Slope (%)",inp("szs")),field("Burning Conditions",sel("szb",[["0","Low"],["1","Moderate"],["2","Extreme"]]))),result("szOut"),
  ref("IRPG Table (3-Person Engine Crew)",["10 ft flame: 40 ft, 1/10 ac","20 ft flame: 80 ft, 1/2 ac","50 ft flame: 200 ft, 3 ac","100 ft flame: 400 ft, 12 ac","200 ft flame: 800 ft, 46 ac"]));
 function safety(){const ws=$("szm").value==="ws";show("szf",!ws);["szv","szw","szs","szb"].forEach(i=>show(i,ws));
@@ -539,6 +548,7 @@ const hs=card("spot","Helispot",["IRPG and PMS 510","Safety circle at least 1.5 
 function heli(){const h=HELI[$("hstype").value],d=density(),o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,h.sep&&`Pad to pad: ${h.sep} ft`,h.gap&&`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${fmt(h.load)} lb (at 59\u00B0F, sea level)`,h.seat&&`Passenger seats: ${h.seat}`,h.water&&`Water or retardant: ${h.water} gal`].filter(Boolean);
  if(d>0)o.push(`Density altitude about ${fmt(d)} ft: expect less lift.`);say("hsOut",o);
  const c=num("hsc"),p=num("hsp"),s=num("hss");if(c===null||p===null)return say("fitOut",["Enter your circle and pad size."]);
+ if(c<0||p<0||s<0)return say("fitOut",["Numbers can't be negative."]);
  if(s!==null&&s>11)return say("fitOut",["DOES NOT MEET: pad slope is over 11%."]);
  const fit=Object.entries(HELI).filter(([,v])=>c>=v.circ&&p>=v.pad).map(([k])=>k);
  say("fitOut",[fit.length?`MEETS MINIMUMS FOR: ${fit.join(", ")}`:"DOES NOT MEET any type. Type 3 needs a 75 ft circle and a 15 \u00D7 15 ft pad.",s===null?"Slope NOT checked. Enter it.":"Slope OK.","Also check obstacles and the approach path."])}
@@ -580,10 +590,12 @@ function air(){const a=AC.find(x=>x[0]===$("avm").value),f=num("avf"),b=num("avb
  if(a[1]==="")o.push("No verified max fuel for this model. Ask the pilot.");
  if(a[4])o.push(a[4]);
  if(a[2]===""&&!(b>0))o.push("No Forest Service burn rate for this model. Ask the pilot.");
- if(f>0&&b>0){const m=Math.floor(f/b*60-r);o.unshift(m>0?`FLIGHT TIME: ${Math.floor(m/60)} hr ${m%60} min (keeps ${fix(r)} min reserve)`:"NO FLIGHT TIME left after reserve.");if(a[1]!==""&&f>a[1])o.push(`WARNING: more than the ${fmt(a[1])} gal listed capacity.`)}
+ if(r<0)o.unshift("Reserve can't be negative. Fix it to get a flight time.");
+ else if(f>0&&b>0){const m=Math.floor(f/b*60-r);o.unshift(m>0?`FLIGHT TIME: ${Math.floor(m/60)} hr ${m%60} min (keeps ${fix(r)} min reserve)`:"NO FLIGHT TIME left after reserve.");if(a[1]!==""&&f>a[1])o.push(`WARNING: more than the ${fmt(a[1])} gal listed capacity.`)}
  else if(!a[4])o.unshift("Enter the burn rate and fuel on board for flight time.");
  if(density()>0)o.push(`Density altitude about ${fmt(density())} ft: expect less lift.`);say("avOut",o);
  const t=TANK.find(x=>x[0]===$("atm").value),d=num("atd"),q=[`Retardant: ${fmt(t[1])} gal`,`Cruise on fire response: about ${t[2]} kt`];
+ if(d!==null&&d<=0)q.unshift("Distance must be above zero.");
  if(d>0)q.unshift(`ONE-WAY TRANSIT: about ${Math.round(d/t[2]*60)} min (cruise only)`);say("atOut",q)}
 function setAir(){const a=AC.find(x=>x[0]===$("avm").value);$("avf").value=a[1];$("avb").value=a[2];air()}
 $("avm").onchange=setAir;live(av,air);
@@ -617,11 +629,12 @@ calc.append(float);
 /* ---------- plant guide: each fire region downloads once, then works offline ---------- */
 const PREG=[["Alaska","alaska"],["Eastern Area","eastern"],["Great Basin","great-basin"],["Northern California","northern-california"],["Northern Rockies","northern-rockies"],["Northwest","northwest"],["Rocky Mountain","rocky-mountain"],["Southern Area","southern"],["Southern California","southern-california"],["Southwest","southwest"]];
 document.head.append(el("style",{textContent:".pimg{display:block;width:100%;height:auto;border-radius:10px;margin:4px 0}.pfig{margin:8px 0}.pfig figcaption{font-weight:700}.pcredit{font-size:12px;opacity:.8;overflow-wrap:anywhere}.pfact{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.18)}.pfact span{min-width:0;overflow-wrap:anywhere}.pfact span:last-child{text-align:right;font-weight:700}.pwarn{font-weight:700;border:2px solid #ff8a3d;border-radius:10px;padding:8px;margin:8px 0}"}));
-const PSIZE={"alaska": 0.1, "northwest": 0.0, "northern-california": 0.0, "southern-california": 0.0, "northern-rockies": 0.0, "great-basin": 0.0, "southwest": 0.0, "rocky-mountain": 0.0, "eastern": 0.0, "southern": 0.0};
+const PSIZE={"alaska": 0.1, "northwest": 0.1, "northern-california": 0.1, "southern-california": 0.0, "northern-rockies": 0.1, "great-basin": 0.1, "southwest": 0.3, "rocky-mountain": 0.2, "eastern": 0.0, "southern": 0.0};
+const PVER={"alaska": "56e8ae14f5", "northwest": "8324539452", "northern-california": "9fc9f21b6e", "southern-california": "1ef2652d21", "northern-rockies": "8d8af69e06", "great-basin": "129554ccc4", "southwest": "125ceb64de", "rocky-mountain": "f5311d436f", "eastern": "5bf2291042", "southern": "0ef20fb775"};
 const pstatus=el("div",{className:"formula",id:"pstatus"}),pview=el("div",{id:"pview"});pstatus.setAttribute("role","status");
 const pregion=sel("preg",PREG.map(([n,k])=>[k,n])),ptype=sel("ptype",["All Types","Tree","Shrub","Grass","Other"]),pplant=sel("pplant",[]);
 const pget=el("button",{type:"button",id:"pget"}),pall=el("button",{type:"button",id:"pall",textContent:"Download All Regions"}),pdel=el("button",{type:"button",id:"pdel",textContent:"Delete This Download"});
-const ppick=group("Pick A Plant",field("Type",ptype),field("Plant",pplant));
+const pfind=txt("pfind"),ppick=group("Pick A Plant",field("Search By Name",pfind),field("Type",ptype),field("Plant",pplant));
 card("plant","Plant Guide",["Pick your fire region and download it while you have internet/phone service.","After that it works offline. Data: USDA PLANTS. Photos: Wikimedia Commons.","Test version: most photos are not added yet. Do not rely on this alone to identify a plant."],
  group("Fire Region",field("Region",pregion),pget,pall,pstatus,pdel),ppick,pview);
 let pdbP=null;const mem={};
@@ -630,6 +643,9 @@ const pdo=async(mode,fn)=>{const db=await pdb();return new Promise((ok,no)=>{con
 const pload=async k=>{if(mem[k])return mem[k];try{return mem[k]=await pdo("readonly",s=>s.get(k))||null}catch(e){return null}};
 const size=k=>PSIZE[k]?` (${PSIZE[k]} MB)`:"";
 let pbusy=false,pshown=[];
+async function prefresh(){if(!navigator.onLine||location.protocol==="file:")return;let changed=false;
+ for(const[,k] of PREG){const d=await pload(k);if(d&&PVER[k]&&d.h!==PVER[k]&&!pbusy){try{await pdownload(k);changed=true}catch(e){}}}
+ if(changed)pregionChange()}
 async function pdownload(k){const r=await fetch(`plants-${k}.json`,{cache:"no-cache"});if(!r.ok)throw new Error(String(r.status));const d=await r.json();
  if(!d||!Array.isArray(d.plants))throw new Error("bad file");mem[k]=d;try{await pdo("readwrite",s=>s.put(d,k));return true}catch(e){return false}}
 const rname=k=>PREG.find(x=>x[1]===k)[0];
@@ -637,12 +653,12 @@ async function pregionChange(){const k=pregion.value,d=await pload(k);if(k!==pre
  pget.textContent=d?"Download Again (Update)":`Download ${rname(k)}${size(k)}`;pdel.hidden=!d;ppick.hidden=!d;
  let have=0;for(const[,x] of PREG)if(await pload(x))have++;
  say("pstatus",[d?`Downloaded: ${d.plants.length} plants, ready offline.`:"Not downloaded yet.",`${have} of ${PREG.length} regions on this phone.`]);pfill()}
-function pfill(){const d=mem[pregion.value];const was=pplant.value;pplant.textContent="";pshown=d?d.plants.filter(p=>ptype.value==="All Types"||p.type===ptype.value).sort((a,b)=>a.common.localeCompare(b.common)):[];
+function pfill(){const d=mem[pregion.value];const was=pplant.value;pplant.textContent="";const q=pfind.value.trim().toLowerCase();pshown=d?d.plants.filter(p=>(ptype.value==="All Types"||p.type===ptype.value)&&(!q||(p.common+" "+p.sci).toLowerCase().includes(q))).sort((a,b)=>a.common.localeCompare(b.common)):[];
  pshown.forEach(p=>pplant.add(new Option(p.common,p.s)));if(pshown.some(p=>p.s===was))pplant.value=was;pdraw()}
 function pfig(label,i){const f=el("figure",{className:"pfig"},el("figcaption",{textContent:label}));
  if(!i){f.append(el("div",{textContent:"Photo not added yet."}));return f}
  f.append(el("img",{className:"pimg",src:i.d,alt:label}),el("div",{className:"pcredit"},`Photo: ${i.author}, ${i.license}. Resized. `,el("a",{href:i.url,target:"_blank",rel:"noopener",textContent:"Source"})));return f}
-function pdraw(){pview.textContent="";const p=pshown.find(x=>x.s===pplant.value);if(!p)return;
+function pdraw(){pview.textContent="";const p=pshown.find(x=>x.s===pplant.value);if(!p){if(mem[pregion.value])pview.append(el("div",{className:"formula",textContent:"No plant matches. Clear the search or pick All Types."}));return}
  const g=group(p.common,el("div",{textContent:p.sci}),el("div",{textContent:`${p.type} \u00B7 ${p.native}`}));
  if(p.warn)g.append(el("div",{className:"pwarn",textContent:p.warn}));
  g.append(pfig("Whole Plant",p.hab),pfig("Leaves, Needles Or Fuel",p.fol));
@@ -661,10 +677,14 @@ pget.onclick=()=>pfetch([pregion.value]);
 pall.onclick=async()=>{const need=[];for(const[,k] of PREG)if(!await pload(k))need.push(k);if(!need.length){say("pstatus",["All regions are already on this phone."]);return}pfetch(need)};
 pdel.onclick=async()=>{if(pdel.textContent!=="Tap Again To Delete"){pdel.textContent="Tap Again To Delete";setTimeout(()=>pdel.textContent="Delete This Download",3000);return}
  const k=pregion.value;delete mem[k];try{await pdo("readwrite",s=>s.delete(k))}catch(e){}pdel.textContent="Delete This Download";pregionChange()};
-pregion.onchange=()=>{try{localStorage.setItem("plantRegion",pregion.value)}catch(e){}pregionChange()};ptype.onchange=pfill;pplant.onchange=pdraw;
+pregion.onchange=()=>{try{localStorage.setItem("plantRegion",pregion.value)}catch(e){}pregionChange()};ptype.onchange=pfill;pfind.oninput=pfill;pplant.onchange=pdraw;
 try{const k=localStorage.getItem("plantRegion");pregion.value=PREG.some(x=>x[1]===k)?k:"southwest"}catch(e){pregion.value="southwest"}
-pregionChange();
+pregionChange().then(prefresh);window.addEventListener("online",prefresh);
 
+/* ---------- compact calculator menu, remembered tool ---------- */
+nav.classList.add("tools");
+document.head.append(el("style",{textContent:"#calc .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#calc .tools button{width:100%;margin:0;min-height:48px;padding:6px 4px;font-size:14px;line-height:1.15}"}));
+calc.append(cond);
 function openTool(k){TOOLS.forEach(([t])=>$("c-"+t).hidden=t!==k);nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.calc===k));cond.hidden=!["air","spot","sling"].includes(k);float.hidden=k!=="ref"}
 live(cond,conditions);
 setNoz();$("noz").value="Forester 3/8 in Tip";setNoz();$("pump").value="Type 3 Engine";setPump();addSeg();
@@ -753,8 +773,10 @@ function wxCalc(){const mode=$("wmode").value;show("wwet",mode==="wet");show("wr
  const dry=num("wdry"),wet=num("wwet"),elev=num("welev");let rh=num("wrh"),dew=null;
  if(dry===null||(mode==="wet"?wet===null:rh===null)){say("wxOut",["Enter dry bulb and "+(mode==="wet"?"wet bulb.":"relative humidity.")]);return}
  if(dry<10||dry>130){say("wxOut",["Dry bulb must be 10 to 130 \u00B0F."]);return}
- if(mode==="wet"){if(wet>dry){say("wxOut",["Wet bulb cannot be higher than dry bulb. Check your readings."]);return}const h=humidity(dry,wet,elev||0);rh=h.rh;dew=h.dew}
+ if(mode==="wet"){if(wet>dry){say("wxOut",["Wet bulb cannot be higher than dry bulb. Check your readings."]);return}const h=humidity(dry,wet,elev||0);if(h.rh<1){say("wxOut",["Wet bulb is too low for this dry bulb. Check your readings."]);return}rh=h.rh;dew=h.dew}
  else if(rh<0||rh>100){say("wxOut",["Relative humidity must be 0 to 100."]);return}
+ if(num("wspd")<0||num("wgust")<0){say("wxOut",["Wind and gusts can't be negative."]);return}
+ if(num("wcloud")<0||num("wcloud")>100){say("wxOut",["Cloud cover must be 0 to 100."]);return}
  rh=Math.round(rh);const t=Math.round(dry),tm=$("wtime").value,hr=tm?+tm.slice(0,2):null,shade=$("wshade").value;
  const out=[`Relative humidity: ${rh}%`];if(dew!==null)out.push(`Dew point: ${Math.round(dew)} \u00B0F`);if(mode==="wet"&&elev===null)out.push("No elevation entered: sea level assumed.");
  const ref=REF_A[t<30?0:t<50?1:t<70?2:t<90?3:t<=109?4:5][rh>=100?20:Math.floor(rh/5)];let ffm=null,pig=null;
@@ -816,7 +838,8 @@ box.setAttribute("role","dialog");document.body.append(box);
 let Z=1;
 function zoom(z,x,y){z=Math.min(6,Math.max(1,z));const r=scroller.getBoundingClientRect(),px=x===undefined?r.width/2:x-r.left,py=y===undefined?r.height/2:y-r.top,k=z/Z,sl=(scroller.scrollLeft+px)*k-px,st=(scroller.scrollTop+py)*k-py;Z=z;zin.style.width=z*100+"%";scroller.scrollLeft=sl;scroller.scrollTop=st}
 function shut(){box.hidden=true;document.body.style.overflow=""}
-function openPages(k){const name=TOOLS.find(t=>t[0]===k)[1];ttl.textContent="IRPG: "+name;zin.textContent="";
+function openPages(k){if(!window.IRPG_PAGES&&!openPages.tried){openPages.tried=true;const s=el("script",{src:"irpg.js"});s.onload=()=>openPages(k);s.onerror=()=>{s.remove();openPages(k);openPages.tried=false};document.head.append(s);return}
+ const name=TOOLS.find(t=>t[0]===k)[1];ttl.textContent="IRPG: "+name;zin.textContent="";
  PAGEMAP[k].forEach(n=>{const src=window.IRPG_PAGES&&IRPG_PAGES[n];zin.append(src?el("figure",{className:"irpgpage"},el("figcaption",{textContent:"IRPG 2025, page "+n}),el("img",{src,alt:"IRPG page "+n})):el("p",{textContent:"Page "+n+" is not saved yet. Open the app once with service."}))});
  box.hidden=false;document.body.style.overflow="hidden";Z=1;zin.style.width="100%";scroller.scrollTo(0,0)}
 let pinch=null;const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -916,6 +939,66 @@ rc.querySelectorAll("details").forEach(d=>{const title=d.querySelector("summary"
    el("button",{type:"button",className:"csave",textContent:"Save Custom Value",onclick:()=>{const t=i.value.replace(/^[\s*]+/,"").trim();if(!t)return;MINE.ref=MINE.ref||{};(MINE.ref[title]=all()).push(t);keepMine();f.remove();draw()}}),el("button",{type:"button",textContent:"Cancel",onclick:()=>f.remove()}));d.append(f);i.focus()};
  d.append(box,add);draw()});
 marks();
+try{const t=localStorage.getItem("tool");if(TOOLS.some(x=>x[0]===t))openTool(t)}catch(e){}
+/* ---------- back up and restore everything the user typed in (kept in one file) ---------- */
+(()=>{
+const note=el("div",{className:"formula",id:"bnote",textContent:"Saves your points, folders, weather reports, custom values and colors to one file."});note.setAttribute("role","status");
+const read=(k,d)=>{try{const x=JSON.parse(localStorage.getItem(k));return x??d}catch(e){return d}};
+const union=(a,b)=>{const seen=new Set(a.map(x=>JSON.stringify(x)));return a.concat(b.filter(x=>!seen.has(JSON.stringify(x))&&seen.add(JSON.stringify(x))))};
+const list=x=>Array.isArray(x)?x:[],obj=x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{};
+const out=el("button",{type:"button",id:"bsave",textContent:"Back Up My Data",onclick:async()=>{
+ const data={app:"gridconvert",v:1,pts:list(read("pts",[])),folders:list(read("folders",[])),wxlog:list(read("wxlog",[])),customvals:obj(read("customvals",{})),look:read("look",null)};
+ const file=new File([JSON.stringify(data)],"grid convert backup.json",{type:"application/json"});
+ const dl=async()=>{const h=window.claude&&await claude.use("downloads");if(h){h.save({filename:file.name,data:file}).catch(()=>note.textContent="Backup was not saved.");return}const a=el("a",{href:URL.createObjectURL(file),download:file.name});a.click()};
+ navigator.canShare&&navigator.canShare({files:[file]})?navigator.share({files:[file]}).catch(e=>{if(e.name!=="AbortError")dl()}):dl()}});
+const pick=el("input",{type:"file",id:"bfile",accept:".json,application/json",onchange:async()=>{const f=pick.files[0];pick.value="";if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!d||d.app!=="gridconvert")throw 0;
+  const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  // adds to what is here; nothing already on this phone is removed
+  set("pts",union(list(read("pts",[])),list(d.pts).filter(p=>p&&typeof p.name==="string"&&Number.isFinite(p.lat)&&Number.isFinite(p.lon))));
+  set("folders",union(list(read("folders",[])),list(d.folders).filter(x=>typeof x==="string")));
+  set("wxlog",union(list(read("wxlog",[])),list(d.wxlog).filter(r=>r&&typeof r.text==="string"&&r.v&&typeof r.saved==="string")));
+  const mine=obj(read("customvals",{}));for(const[k,v] of Object.entries(obj(d.customvals))){const have=list(mine[k]),key=x=>typeof x==="string"?x:String(x&&x.name).toLowerCase();mine[k]=have.concat(list(v).filter(x=>!have.some(y=>key(y)===key(x))))}
+  set("customvals",mine);if(d.look&&Array.isArray(d.look.hide))set("look",d.look);
+  note.textContent="Restored. Reloading\u2026";setTimeout(()=>location.reload(),600)}
+ catch(e){note.textContent="That file is not a Grid Convert backup, or this phone could not save it."}}});
+const card=el("div",{className:"card center",id:"backupcard"},el("h2",{textContent:"Back Up And Restore"}),note,out,el("label",{textContent:"Restore From A Backup File",htmlFor:"bfile"}),pick);
+$("settings").insertBefore(card,$("srccard"));
+})();
+/* ---------- one-tap paste and clear on the main box; minus sign on keyboards that need it ---------- */
+(()=>{
+const inbox=$("in"),set=v=>{inbox.value=v;inbox.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertReplacementText"}))};
+const blocked="Press and hold the box, then tap Paste.";
+const help=el("div",{className:"formula",id:"pastehelp",hidden:true,textContent:"Press and hold the box, then tap Paste."});help.setAttribute("role","status");
+// a pasted block (for example Copy All Grids from a group chat): use the first grid and compare the rest
+const take=text=>{const lines=text.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);if(lines.length<2){set(text);return}
+ const hits=lines.filter(l=>/\d\.\d|[NSEW\u00B0]|\d{5}/i.test(l)).map(l=>{try{return[l,parse(l)]}catch(e){return null}}).filter(Boolean);
+ if(!hits.length){set(lines.join(" "));return}
+ const a=hits[0][1],far=hits.some(([,b])=>Math.hypot((b.lat-a.lat)*111320,(b.lon-a.lon)*111320*Math.cos(a.lat*Math.PI/180))>150);
+ set(hits[0][0]);help.textContent=far?"\u26A0 The pasted text holds grids that do NOT match. Showing the first one only. Check before use.":hits.length>1?"Read the first grid. The other "+(hits.length-1)+" match it.":"Read the grid found in the pasted text.";help.hidden=false};
+inbox.addEventListener("paste",e=>{const t=e.clipboardData&&e.clipboardData.getData("text");if(t&&/[\r\n]/.test(t.trim())){e.preventDefault();take(t.trim())}});
+const paste=el("button",{type:"button",id:"pastebtn",textContent:"Paste",onclick:async()=>{help.hidden=true;help.textContent=blocked;try{const t=(await navigator.clipboard.readText()).trim();if(t){take(t);return}}catch(e){}help.hidden=false;inbox.focus()}});
+const clear=el("button",{type:"button",id:"clearbtn",textContent:"Clear",onclick:()=>{help.hidden=true;set("");inbox.focus()}});
+inbox.addEventListener("input",()=>{help.hidden=true});
+inbox.after(el("div",{className:"pasterow"},paste,clear),help);
+document.head.append(el("style",{textContent:".pasterow{display:flex;gap:8px;justify-content:center;margin:8px 0}.pasterow button{flex:1;max-width:160px;margin:0;min-height:44px}"}));
+// the iPhone decimal keypad has no minus sign, so boxes that can go below zero use the number keyboard
+["ctemp","celev","welev","e1","e2","cval"].forEach(i=>{const x=$(i);if(x)x.removeAttribute("inputmode")});
+})();
+/* ---------- a half-finished weather report survives closing the app ---------- */
+(()=>{
+const boxes=()=>[...$("c-wx").querySelectorAll("input,select,textarea")].filter(x=>x.id&&x.type!=="file"&&x.id!=="wlog"&&!x.closest(".custadd"));
+let t;const save=()=>{clearTimeout(t);try{localStorage.setItem("wxdraft",JSON.stringify(Object.fromEntries(boxes().map(x=>[x.id,x.value]))))}catch(e){}};
+const start=Object.fromEntries(boxes().map(x=>[x.id,x.value]));
+const fill=v=>{boxes().forEach(x=>{const val=v[x.id];if(typeof val!=="string")return;if(x.tagName==="SELECT"&&![...x.options].some(o=>o.value===val))return;x.value=val});$("wdry").dispatchEvent(new Event("input",{bubbles:true}));wxCalc()};
+try{const v=JSON.parse(localStorage.getItem("wxdraft"));if(v&&typeof v==="object")fill(v)}catch(e){}
+const later=()=>{clearTimeout(t);t=setTimeout(save,300)};
+["input","change","click"].forEach(e=>$("c-wx").addEventListener(e,later));
+addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+const wipe=el("button",{type:"button",id:"wclear",textContent:"Start A New Report"});
+sure(wipe,()=>{fill({...start});save()});
+$("wsave").after(wipe);
+})();
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
@@ -939,10 +1022,10 @@ const css=document.createElement("style");
 css.textContent="#intro{cursor:pointer;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:max(28px,env(safe-area-inset-top,0px)) 28px max(28px,env(safe-area-inset-bottom,0px));box-sizing:border-box}#intro[hidden]{display:none}#introbox{cursor:auto;width:100%;max-width:430px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#1c2419;color:#f4efdc;border:2px solid #f2c230;border-radius:14px;padding:16px;box-sizing:border-box;text-align:left;overflow-wrap:break-word}@media (min-height:956px){#introbox{max-height:932px}}#introbox h2{margin:0 0 8px;text-align:center;color:#f2c230;font-size:20px}#introbox h3{margin:12px 0 4px;color:#f2c230;font-size:16px}#introbox ul{margin:0;padding-left:20px}#introbox li{margin:4px 0;line-height:1.35;font-size:15px}#introok{display:block;width:100%;min-height:48px;margin:16px 0 0}";
 document.head.append(css);
 const PARTS=[
-["Convert Grids",["Paste or type lat long, UTM or MGRS. It converts automatically.","See all 5 formats, with Copy on each and Copy All Grids.","Turn a street address into grids (needs internet/phone service)."]],
+["Convert Grids",["Copy a grid, then tap Paste. Or type lat long, UTM or MGRS. It converts automatically.","A shared map link with a pin in it can be pasted too.","See all 5 formats, with Copy on each and Copy All Grids.","Turn a street address into grids (needs internet/phone service)."]],
 ["Save And Share",["Save points into folders you name.","Export a folder as KML, GPX or CSV, or import one."]],
-["Calculator",["Aircraft, Conversions, ERC And BI, Fuel Run Time, Helispot, Pumps And Hoses, Safety Zone, Sling Loads and Slope.","Weather Report with fuel moisture and PIG. Reports can be saved.","Plant Guide: download your fire region, then use it offline.","Pocket Reference and View IRPG Pages."]],
-["Settings",["Change colors and boxes, see sources and reopen these instructions.","In Calculator, pick Custom Value in a list to add your own. It is marked with *."]],
+["Calculator",["Aircraft, Conversions, ERC And BI, Fuel Run Time, Helispot, Pumps And Hoses, Safety Zone, Sling Loads and Slope.","Weather Report with fuel moisture and PIG. Reports can be saved.","Plant Guide: download your fire region, then search it offline.","Pocket Reference and View IRPG Pages."]],
+["Settings",["Change colors and boxes, see sources and reopen these instructions.","Back Up My Data saves your points and reports to a file you can restore.","In Calculator, pick Custom Value in a list to add your own. It is marked with *."]],
 ["Good To Know",["Works with no service after it has fully loaded once.","Saved points and reports stay on this phone. Deleting the app can erase them, so export often.","A planning aid. Verify critical grids and numbers against your official references."]]];
 const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 const wrap=make("div");wrap.id="intro";wrap.hidden=true;wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","How To Use Grid Convert");
