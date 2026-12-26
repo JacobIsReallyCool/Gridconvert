@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v3.8</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v3.9</small>
 <script src="irpg.js"></script>
 <script>
 // WGS84 only
@@ -439,7 +439,7 @@ function pumpCalc(){$("appl").closest(".field").hidden=!(num("apps")>0);const N=
   if(!(len>0)||!(qty>0)||!(q>0))return out(`Hose ${i+1}: enter a length, quantity and flow above zero.`);
   const L=len*qty;let per,from;
   if(v("own")!==""){per=Number(v("own"));from="your figure";if(!(per>=0))return out(`Hose ${i+1}: friction loss can't be negative.`)}
-  else if(h.fl&&h.fl[qf]!==undefined){per=h.fl[qf];from="IRPG"}else if(h.c){per=h.c*(qf/100)**2;from="PMS 447"}
+  else if(h.fl&&h.fl[qf]!==undefined){per=h.fl[qf];from="IRPG"}else if(h.c){per=h.c*(qf/100)**2;from=size[0]==="*"?"your custom value":"PMS 447"}
   else return out(`Hose ${i+1}: no NWCG figure loaded for ${size} hose. Enter your friction loss per 100 ft.`);
   if(ter!=="flat"){if(v("el")===""||!(Number(v("el"))>=0))return out(`Hose ${i+1}: enter the rise or drop in ft, as a positive number.`);net+=sign[ter]*Number(v("el"))}
   const loss=(wye?per:per/(n*n))*L/100;fl+=loss;feet+=L;notes.push(`Hose ${i+1}: ${fix(L)} ft of ${size}${wye?" per branch, "+fix(qf)+" gpm each of":n>1?" x2 lines,":","} ${fix(q)} gpm, ${fix(loss)} psi friction (${from})`);
@@ -536,7 +536,7 @@ const hs=card("spot","Helispot",["IRPG and PMS 510","Safety circle at least 1.5 
  group("Or Check The Spot You Cleared",field("Safety Circle (ft across)",inp("hsc")),field("Touchdown Pad (ft, shortest side)",inp("hsp")),field("Pad Slope (%)",inp("hss"))),result("fitOut"),
  ref("Approach And Departure",["Path about 300 ft long, sloping down and away","Width: at least the safety circle diameter; 20\u00B0 spread is safer","Obstacle limit from circle edge: 10 ft high at 80 ft, 20 ft at 160 ft, 30 ft at 240 ft, 40 ft at 320 ft"]),
  ref("Helispot Checks",["40 BC fire extinguisher (20 lb)","No smoking within 50 ft of aircraft","Remove loose debris and control dust"]));
-function heli(){const h=HELI[$("hstype").value],d=density(),o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,`Pad to pad: ${h.sep} ft`,`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${fmt(h.load)} lb (at 59\u00B0F, sea level)`,`Passenger seats: ${h.seat}`,`Water or retardant: ${h.water} gal`];
+function heli(){const h=HELI[$("hstype").value],d=density(),o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,h.sep&&`Pad to pad: ${h.sep} ft`,h.gap&&`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${fmt(h.load)} lb (at 59\u00B0F, sea level)`,h.seat&&`Passenger seats: ${h.seat}`,h.water&&`Water or retardant: ${h.water} gal`].filter(Boolean);
  if(d>0)o.push(`Density altitude about ${fmt(d)} ft: expect less lift.`);say("hsOut",o);
  const c=num("hsc"),p=num("hsp"),s=num("hss");if(c===null||p===null)return say("fitOut",["Enter your circle and pad size."]);
  if(s!==null&&s>11)return say("fitOut",["DOES NOT MEET: pad slope is over 11%."]);
@@ -777,6 +777,94 @@ scroller.addEventListener("dblclick",e=>zoom(Z>1.05?1:2.5,e.clientX,e.clientY));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)shut()});
 Object.keys(PAGEMAP).forEach(k=>$("c-"+k).querySelector("h2").after(el("button",{type:"button",className:"irpgbtn",textContent:"View IRPG Pages",onclick:()=>openPages(k)})));
 openTool("pump");pumpCalc();slope();units();mixReset();$("fpre").value="Saw, Stihl MS 462 (Est.)";$("fpre").onchange();safety();drawLoad();$("avm").value="Airbus AS350 B3 (A-Star)";setAir();conditions();
+/* ---------- custom values: added beside official table rows, never over them, always marked * ---------- */
+document.head.append(el("style",{textContent:".cform{border:2px dashed currentColor;border-radius:12px;padding:8px;margin:8px 0}.cform button,.cdel{min-height:44px}.cnote{font-weight:700;margin-top:8px;white-space:pre-wrap}.myline{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;font-weight:700;margin:4px 0;overflow-wrap:anywhere}.myline button{width:auto;flex:0 0 auto}"}));
+let MINE={};try{const x=JSON.parse(localStorage.getItem("customvals"));if(x&&typeof x==="object"&&!Array.isArray(x))MINE=x}catch(e){}
+const keepMine=()=>{try{localStorage.setItem("customvals",JSON.stringify(MINE))}catch(e){}};
+const MORE="__custom";
+const before=(s,value)=>[...s.options].find(o=>o.value===value)||null;
+const addOpt=(s,o,at)=>{const ref=at&&before(s,at)||before(s,MORE);ref?ref.parentNode.insertBefore(o,ref):s.append(o)};
+const dropOpt=(s,value)=>[...s.options].filter(o=>o.value===value).forEach(o=>o.remove());
+const spliceBefore=(arr,last,row)=>arr.splice(arr.findIndex(x=>x[0]===last),0,row);
+const remove=(arr,name)=>{const i=arr.findIndex(x=>x[0]===name);if(i>=0)arr.splice(i,1)};
+const hoseSelects=()=>[...segs.querySelectorAll("[data-k=size]"),$("ssize")];
+// f: [key, label, required]
+const KINDS={
+ pump:{sels:()=>[$("pump"),$("pump2")],f:[["gpm","Flow (gpm)",1],["psi","At Pressure (psi)",1],["tank","Water Tank (gal), Blank If Portable"]],
+  add(n,v){spliceBefore(PUMPS,"My Pump",[n,[[v.gpm,v.psi]],v.tank??""]);this.sels().forEach(s=>addOpt(s,new Option(n),"My Pump"))},
+  del(n){remove(PUMPS,n)},reset(){$("pump").value="Type 3 Engine";$("pump2").value="WATERAX MARK-3";setPump()},run:()=>pumpCalc(),picked:()=>setPump()},
+ noz:{sels:()=>[$("noz")],f:[["gpm","Flow (gpm)",1],["psi","Nozzle Pressure (psi)",1],["tip","Smooth Tip Size (in), Blank If Not Smooth"]],
+  add(n,v){spliceBefore(NOZ,"My Nozzle",[n,v.tip??"",v.gpm,v.psi]);addOpt($("noz"),new Option(n),"My Nozzle")},
+  del(n){remove(NOZ,n)},reset(){$("noz").value="Forester 3/8 in Tip";setNoz()},run:()=>pumpCalc(),picked:()=>setNoz()},
+ hose:{sels:hoseSelects,f:[["c","Friction Loss Coefficient (C)",1],["fill","Water To Fill 100 ft (gal)"]],
+  add(n,v){HOSE[n]={c:v.c,fill:v.fill};hoseSelects().forEach(s=>addOpt(s,new Option(n)))},
+  del(n){delete HOSE[n]},reset(s){s.value="1\u00BD in"},run:()=>pumpCalc()},
+ fuel:{sels:()=>[$("fpre")],f:[["burn","Burn Rate, Each (gal/hr)",1],["mix","Oil Mix, For 50:1 Enter 50. Blank = No Oil"]],
+  add(n,v){const mix=v.mix?String(v.mix):"0";if(![...$("ftype").options].some(o=>o.value===mix))$("ftype").add(new Option(`Gas And Oil Mix ${mix}:1`,mix));spliceBefore(FUEL,"My Own Equipment",[n,v.burn,mix,"Your custom value."]);addOpt($("fpre"),new Option(n),"My Own Equipment")},
+  del(n){remove(FUEL,n)},reset(){$("fpre").value="Saw, Stihl MS 462 (Est.)";$("fpre").onchange()},run:()=>fuel(),picked:()=>$("fpre").onchange()},
+ item:{sels:()=>[$("litem")],f:[["w","Weight Each (lb)",1]],
+  add(n,v){const i=WT.push([n,v.w])-1;addOpt($("litem"),new Option(`${n} (${v.w} lb)`,String(i)),"other")},
+  value:n=>String(WT.findIndex(x=>x[0]===n)),
+  // keep the row in place so other items keep their numbers
+  del(n){const i=WT.findIndex(x=>x[0]===n);if(i>=0)WT[i]=["",0]},reset(){$("litem").value="0"},run:()=>payload()},
+ lift:{sels:()=>[$("sltype")],f:[["lb","Payload Or Hook Rating (lb)",1]],
+  add(n,v){LIFT.push([n,v.lb,"your custom value"]);addOpt($("sltype"),new Option(n))},
+  del(n){remove(LIFT,n)},reset(){$("sltype").value="Type 2 Helicopter"},run:()=>payload()},
+ rate:{sels:()=>[$("slrate")],f:[["lb","Gear Rating (lb)",1]],
+  add(n,v){const o=new Option(`${n} (${fmt(v.lb)})`,String(v.lb));o.dataset.name=n;addOpt($("slrate"),o)},
+  del(){},reset(){$("slrate").value="3000"},run:()=>payload()},
+ heli:{sels:()=>[$("hstype")],f:[["circ","Safety Circle (ft across)",1],["pad","Touchdown Pad (ft per side)",1],["load","Allowable Payload (lb)",1],["sep","Pad To Pad (ft)"],["gap","Circle Edge To Edge (ft)"],["seat","Passenger Seats"],["water","Water Or Retardant (gal)"]],
+  add(n,v){HELI[n]=v;addOpt($("hstype"),new Option(n))},
+  del(n){delete HELI[n]},reset(){$("hstype").value="Type 1"},run:()=>heli()},
+ air:{sels:()=>[$("avm")],f:[["max","Max Fuel (gal)",1],["burn","Burn Rate (gal/hr)",1]],
+  add(n,v){AC.push([n,v.max,v.burn]);let g=$("avm").querySelector("optgroup[data-mine]");if(!g){g=el("optgroup",{label:"My Custom Values"});g.dataset.mine="1";addOpt($("avm"),g)}g.append(new Option(n))},
+  del(n){remove(AC,n)},reset(){$("avm").value="Airbus AS350 B3 (A-Star)";setAir()},run:()=>air(),picked:()=>setAir()},
+ tanker:{sels:()=>[$("atm")],f:[["gal","Retardant (gal)",1],["kt","Cruise Speed (kt)",1]],
+  add(n,v){TANK.push([n,v.gal,v.kt]);addOpt($("atm"),new Option(n))},
+  del(n){remove(TANK,n)},reset(){$("atm").selectedIndex=0},run:()=>air()}
+};
+const nameOf=o=>o?o.dataset.name||(o.value.startsWith("*")?o.value:o.textContent.startsWith("*")?o.textContent.replace(/ \([\d.,]+ lb\)$/,""):""):"";
+const prev=new WeakMap(),kindOf=new WeakMap();
+function marks(){document.querySelectorAll("#calc [id^=c-]").forEach(c=>{let note=c.querySelector(":scope>.cnote");const used=[...new Set([...c.querySelectorAll("select")].filter(s=>!s.closest("[hidden]")||c.hidden).map(s=>nameOf(s.selectedOptions[0])).filter(Boolean))];
+  if(c.id==="c-sling")load.forEach(x=>{if(x.n.startsWith("*")&&!used.includes(x.n))used.push(x.n)});
+  if(!note){note=el("div",{className:"cnote"});c.append(note)}note.textContent=used.length?"* Your custom value in use: "+used.map(n=>n.slice(1)).join(", "):""})}
+function delButton(s){const holder=s.closest(".field");holder.querySelector(".cdel")?.remove();const n=nameOf(s.selectedOptions[0]);if(!n)return;
+ const kind=kindOf.get(s),b=el("button",{type:"button",className:"cdel",textContent:"Delete This Custom Value",onclick:()=>{if(b.textContent!=="Tap Again To Delete"){b.textContent="Tap Again To Delete";setTimeout(()=>b.textContent="Delete This Custom Value",3000);return}
+   const k=KINDS[kind];MINE[kind]=(MINE[kind]||[]).filter(x=>"*"+x.name!==n);keepMine();
+   k.sels().forEach(x=>{const was=nameOf(x.selectedOptions[0])===n;[...x.options].filter(o=>nameOf(o)===n).forEach(o=>o.remove());const g=x.querySelector("optgroup[data-mine]");if(g&&!g.children.length)g.remove();if(was)k.reset(x);prev.set(x,x.value);delButton(x)});
+   k.del(n);k.run();marks()}});holder.append(b)}
+function decorate(s,kind){if(kindOf.has(s))return;kindOf.set(s,kind);s.add(new Option("Custom Value\u2026",MORE));prev.set(s,s.value);delButton(s)}
+function openForm(s){const kind=kindOf.get(s),k=KINDS[kind],holder=s.closest(".field");holder.querySelector(".cform")?.remove();
+ const form=el("div",{className:"cform"}),msg=el("div",{className:"warn"});msg.setAttribute("role","alert");
+ const name=el("input",{type:"text",maxLength:40,autocomplete:"off"});name.setAttribute("aria-label","Name");
+ const boxes=k.f.map(([key,label])=>{const i=el("input",{type:"number",inputMode:"decimal"});i.dataset.key=key;i.setAttribute("aria-label",label);return[label,i]});
+ form.append(el("div",{textContent:"Name"}),name,...boxes.flatMap(([l,i])=>[el("div",{textContent:l}),i]),msg,
+  el("button",{type:"button",className:"csave",textContent:"Save Custom Value",onclick:()=>{const n=name.value.replace(/^[\s*]+/,"").trim();
+    if(!n){msg.textContent="Enter a name.";return}
+    if((MINE[kind]||[]).some(x=>x.name.toLowerCase()===n.toLowerCase())){msg.textContent="You already used that name.";return}
+    const v={};for(const[key,label,need] of k.f){const t=form.querySelector(`[data-key=${key}]`).value.trim();if(t===""){if(need){msg.textContent="Enter "+label+".";return}continue}const x=Number(t);if(!(x>0)){msg.textContent=label+" must be above zero.";return}v[key]=x}
+    (MINE[kind]=MINE[kind]||[]).push({name:n,v});keepMine();k.add("*"+n,{...v});form.remove();
+    s.value=kind==="rate"?String(v.lb):k.value?k.value("*"+n):"*"+n;if(kind==="rate"){const o=[...s.options].find(o=>o.dataset.name==="*"+n);o.selected=true}
+    prev.set(s,s.value);k.picked&&k.picked();k.run();delButton(s);marks()}}),
+  el("button",{type:"button",textContent:"Cancel",onclick:()=>form.remove()}));
+ // .field holds one label, so the form sits inside it under the dropdown
+ form.addEventListener("input",e=>e.stopPropagation());form.addEventListener("change",e=>e.stopPropagation());holder.append(form);name.focus()}
+for(const type of ["input","change"])calc.addEventListener(type,e=>{const s=e.target;if(!kindOf.has(s))return;
+ if(s.value===MORE){e.stopPropagation();if(type==="change"){s.value=prev.get(s);openForm(s)}return}
+ prev.set(s,s.value)},true);
+for(const type of ["input","change","click"])calc.addEventListener(type,e=>{if(type!=="click"&&kindOf.has(e.target))delButton(e.target);marks()});
+// load saved entries, then add the Custom Value choice to every table dropdown
+for(const[kind,list] of Object.entries(MINE)){if(!KINDS[kind]||!Array.isArray(list))continue;list.forEach(x=>{try{KINDS[kind].add("*"+x.name,{...x.v})}catch(e){}})}
+for(const[kind,k] of Object.entries(KINDS))k.sels().forEach(s=>decorate(s,kind));
+new MutationObserver(()=>segs.querySelectorAll("[data-k=size]").forEach(s=>decorate(s,"hose"))).observe(segs,{childList:true});
+/* pocket reference: your own lines under any table */
+rc.querySelectorAll("details").forEach(d=>{const title=d.querySelector("summary").textContent,box=el("div"),add=el("button",{type:"button",className:"myadd",textContent:"Add Custom Value"});
+ const all=()=>(MINE.ref&&MINE.ref[title])||[];
+ const draw=()=>{box.textContent="";all().forEach((t,i)=>box.append(el("div",{className:"myline"},el("span",{textContent:"*"+t}),el("button",{type:"button",textContent:"Remove",onclick:()=>{MINE.ref[title].splice(i,1);keepMine();draw()}}))))};
+ add.onclick=()=>{if(d.querySelector(".cform"))return;const i=el("input",{type:"text",maxLength:80,autocomplete:"off"});i.setAttribute("aria-label","Name and value");const f=el("div",{className:"cform"},el("div",{textContent:"Name And Value"}),i,
+   el("button",{type:"button",className:"csave",textContent:"Save Custom Value",onclick:()=>{const t=i.value.replace(/^[\s*]+/,"").trim();if(!t)return;MINE.ref=MINE.ref||{};(MINE.ref[title]=all()).push(t);keepMine();f.remove();draw()}}),el("button",{type:"button",textContent:"Cancel",onclick:()=>f.remove()}));d.append(f);i.focus()};
+ d.append(box,add);draw()});
+marks();
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
@@ -797,21 +885,24 @@ update();document.addEventListener("visibilitychange",update);addEventListener("
 /* ---------- first-open instructions ---------- */
 (()=>{
 const css=document.createElement("style");
-css.textContent="#intro{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box}#intro[hidden]{display:none}#introbox{width:100%;max-width:430px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#1c2419;color:#f4efdc;border:2px solid #f2c230;border-radius:14px;padding:16px;box-sizing:border-box;text-align:left;overflow-wrap:break-word}@media (min-height:956px){#introbox{max-height:932px}}#introbox h2{margin:0 0 8px;text-align:center;color:#f2c230;font-size:20px}#introbox h3{margin:12px 0 4px;color:#f2c230;font-size:16px}#introbox ul{margin:0;padding-left:20px}#introbox li{margin:4px 0;line-height:1.35;font-size:15px}#introok{display:block;width:100%;min-height:48px;margin:16px 0 0}";
+css.textContent="#intro{cursor:pointer;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:max(28px,env(safe-area-inset-top,0px)) 28px max(28px,env(safe-area-inset-bottom,0px));box-sizing:border-box}#intro[hidden]{display:none}#introbox{cursor:auto;width:100%;max-width:430px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#1c2419;color:#f4efdc;border:2px solid #f2c230;border-radius:14px;padding:16px;box-sizing:border-box;text-align:left;overflow-wrap:break-word}@media (min-height:956px){#introbox{max-height:932px}}#introbox h2{margin:0 0 8px;text-align:center;color:#f2c230;font-size:20px}#introbox h3{margin:12px 0 4px;color:#f2c230;font-size:16px}#introbox ul{margin:0;padding-left:20px}#introbox li{margin:4px 0;line-height:1.35;font-size:15px}#introok{display:block;width:100%;min-height:48px;margin:16px 0 0}";
 document.head.append(css);
 const PARTS=[
 ["Convert Grids",["Paste or type lat long, UTM or MGRS. It converts automatically.","See all 5 formats, with Copy on each and Copy All Grids.","Turn a street address into grids (needs service)."]],
 ["Save And Share",["Save points into folders you name.","Export a folder as KML, GPX or CSV, or import one."]],
 ["Calculator",["Aircraft, Conversions, ERC And BI, Fuel Run Time, Helispot, Pumps And Hoses, Safety Zone, Sling Loads and Slope.","Weather Report with fuel moisture and PIG. Reports can be saved.","Pocket Reference and View IRPG Pages."]],
-["Settings",["Change colors and boxes, see sources and reopen these instructions."]],
+["Settings",["Change colors and boxes, see sources and reopen these instructions.","In Calculator, pick Custom Value in a list to add your own. It is marked with *."]],
 ["Good To Know",["Works with no service after it has fully loaded once.","Saved points and reports stay on this phone. Deleting the app can erase them, so export often.","A planning aid. Verify critical grids and numbers against your official references."]]];
 const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 const wrap=make("div");wrap.id="intro";wrap.hidden=true;wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","How To Use Grid Convert");
-const box=make("div");box.id="introbox";box.append(make("h2","How To Use Grid Convert"));
+const box=make("div");box.id="introbox";const hint=make("p","Tap outside this box to close for now.");hint.id="introhint";hint.style.cssText="margin:0;text-align:center;font-size:13px;opacity:.85";box.append(make("h2","How To Use Grid Convert"),hint);
 PARTS.forEach(([title,items])=>{box.append(make("h3",title));const ul=make("ul");items.forEach(t=>ul.append(make("li",t)));box.append(ul)});
 const ok=make("button","Don't Show Again");ok.type="button";ok.id="introok";box.append(ok);wrap.append(box);document.body.append(wrap);
+const close=()=>{wrap.hidden=true;document.body.style.overflow=""};
+// tapping beside the box closes it this time only
+wrap.onclick=e=>{if(e.target===wrap)close()};
 const open=()=>{wrap.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden"};
-ok.onclick=()=>{wrap.hidden=true;document.body.style.overflow="";try{localStorage.setItem("introSeen","1")}catch(e){}};
+ok.onclick=()=>{close();try{localStorage.setItem("introSeen","1")}catch(e){}};
 const card=make("div");card.className="card center";const again=make("button","View Instructions");again.type="button";again.id="introagain";again.onclick=open;card.append(again);
 document.getElementById("settings").append(card);
 let seen=false;try{seen=localStorage.getItem("introSeen")==="1"}catch(e){}
