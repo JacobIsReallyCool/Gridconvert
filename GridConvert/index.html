@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v3.5</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v3.6</small>
 <script src="irpg.js"></script>
 <script>
 // WGS84 only
@@ -725,7 +725,7 @@ function wxCalc(){const mode=$("wmode").value;show("wwet",mode==="wet");show("wr
  wxRec={"Location":$("wloc").value.trim(),"Observer":$("wobs").value.trim(),"Date":d,"Time":tm.replace(":",""),"Elevation (ft)":elev,"Aspect":$("wasp").selectedOptions[0].text,"Slope":$("wslp").selectedOptions[0].text,"Dry Bulb (F)":t,"Wet Bulb (F)":mode==="wet"?Math.round(wet):"","RH (%)":rh,"Dew Point (F)":dew===null?"":Math.round(dew),"Wind From":w,"Wind (mph)":sp,"Gusts (mph)":g,"Cloud Cover (%)":cc,"Shading":shade==="S"?"Shaded":"Unshaded","Fine Dead Fuel Moisture (%)":ffm,"PIG (%)":pig,"Remarks":$("wrem").value.trim()}}
 live(wx,e=>{if(e.target.id==="wdate"&&$("wdate").value){const m=+$("wdate").value.slice(5,7);$("wmon").value=m>=5&&m<=7?"B":[11,12,1].includes(m)?"D":"C"}wxCalc()});
 // Today and Now sit beside the date and time boxes
-document.head.append(el("style",{textContent:".pickrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}.pickrow input{width:auto;flex:0 1 190px;min-width:0;margin:0}.pickrow button{width:auto;min-width:84px;min-height:44px;margin:0}"}));
+document.head.append(el("style",{textContent:".pickrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:nowrap}.pickrow input{width:auto;flex:0 1 190px;min-width:0;margin:0}.pickrow button{flex:0 0 auto;width:auto;min-width:76px;min-height:44px;margin:0}"}));
 [["wdate","wtoday","Today"],["wtime","wnow","Now"]].forEach(([id,bid,label])=>{const input=$(id),row=el("div",{className:"pickrow"}),btn=el("button",{type:"button",id:bid,textContent:label});input.before(row);row.append(input,btn);
  btn.onclick=()=>{const d=new Date(),p=x=>String(x).padStart(2,"0");input.value=id==="wdate"?`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`:`${p(d.getHours())}:${p(d.getMinutes())}`;input.dispatchEvent(new Event("input",{bubbles:true}))}});
 $("wcopy").onclick=()=>{if(!wxText){say("wcopied",["Nothing to copy yet."]);return}const done=()=>say("wcopied",["Copied."]),fail=()=>{say("wcopied",["Copy this text:",wxText])};
