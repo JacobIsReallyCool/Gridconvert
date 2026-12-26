@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v3.6</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v3.8</small>
 <script src="irpg.js"></script>
 <script>
 // WGS84 only
@@ -780,6 +780,7 @@ openTool("pump");pumpCalc();slope();units();mixReset();$("fpre").value="Saw, Sti
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
+if(navigator.storage&&navigator.storage.persist&&location.protocol.startsWith("http"))navigator.storage.persist().catch(()=>{}); // ask the phone not to clear saved points and reports
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("sw.js");
 // automatic updates: compare with the website, save the new copy, reload only if nothing would be lost
 const ver=t=>(t.match(/(v\d+\.\d+)<\/small>/)||[])[1],mine=ver(document.body.innerHTML);
@@ -792,4 +793,28 @@ async function update(){if(checking||!navigator.onLine||document.visibilityState
   if(!$("newver")){const b=document.createElement("button");b.id="newver";b.textContent="Update Ready, Tap To Reload";b.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:20";b.onclick=()=>location.reload();document.body.append(b)}}
  catch(e){}finally{checking=false}}
 update();document.addEventListener("visibilitychange",update);addEventListener("online",update)}
+
+/* ---------- first-open instructions ---------- */
+(()=>{
+const css=document.createElement("style");
+css.textContent="#intro{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box}#intro[hidden]{display:none}#introbox{width:100%;max-width:430px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#1c2419;color:#f4efdc;border:2px solid #f2c230;border-radius:14px;padding:16px;box-sizing:border-box;text-align:left;overflow-wrap:break-word}@media (min-height:956px){#introbox{max-height:932px}}#introbox h2{margin:0 0 8px;text-align:center;color:#f2c230;font-size:20px}#introbox h3{margin:12px 0 4px;color:#f2c230;font-size:16px}#introbox ul{margin:0;padding-left:20px}#introbox li{margin:4px 0;line-height:1.35;font-size:15px}#introok{display:block;width:100%;min-height:48px;margin:16px 0 0}";
+document.head.append(css);
+const PARTS=[
+["Convert Grids",["Paste or type lat long, UTM or MGRS. It converts automatically.","See all 5 formats, with Copy on each and Copy All Grids.","Turn a street address into grids (needs service)."]],
+["Save And Share",["Save points into folders you name.","Export a folder as KML, GPX or CSV, or import one."]],
+["Calculator",["Aircraft, Conversions, ERC And BI, Fuel Run Time, Helispot, Pumps And Hoses, Safety Zone, Sling Loads and Slope.","Weather Report with fuel moisture and PIG. Reports can be saved.","Pocket Reference and View IRPG Pages."]],
+["Settings",["Change colors and boxes, see sources and reopen these instructions."]],
+["Good To Know",["Works with no service after it has fully loaded once.","Saved points and reports stay on this phone. Deleting the app can erase them, so export often.","A planning aid. Verify critical grids and numbers against your official references."]]];
+const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+const wrap=make("div");wrap.id="intro";wrap.hidden=true;wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","How To Use Grid Convert");
+const box=make("div");box.id="introbox";box.append(make("h2","How To Use Grid Convert"));
+PARTS.forEach(([title,items])=>{box.append(make("h3",title));const ul=make("ul");items.forEach(t=>ul.append(make("li",t)));box.append(ul)});
+const ok=make("button","Don't Show Again");ok.type="button";ok.id="introok";box.append(ok);wrap.append(box);document.body.append(wrap);
+const open=()=>{wrap.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden"};
+ok.onclick=()=>{wrap.hidden=true;document.body.style.overflow="";try{localStorage.setItem("introSeen","1")}catch(e){}};
+const card=make("div");card.className="card center";const again=make("button","View Instructions");again.type="button";again.id="introagain";again.onclick=open;card.append(again);
+document.getElementById("settings").append(card);
+let seen=false;try{seen=localStorage.getItem("introSeen")==="1"}catch(e){}
+if(!seen)open();
+})();
 </script></body></html>
