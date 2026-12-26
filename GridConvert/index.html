@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v2.9</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v3.0</small>
 <script>
 // WGS84 only
 const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
@@ -603,5 +603,16 @@ openTool("pump");pumpCalc();slope();units();mixReset();$("fpre").value="Saw, Sti
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("sw.js");
+// automatic updates: compare with the website, save the new copy, reload only if nothing would be lost
+const ver=t=>(t.match(/(v\d+\.\d+)<\/small>/)||[])[1],mine=ver(document.body.innerHTML);
+let checking=false;
+async function update(){if(checking||!navigator.onLine||document.visibilityState!=="visible")return;checking=true;
+ try{const r=await fetch("index.html?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;const t=await r.clone().text(),v=ver(t);
+  if(!v||v===mine)return;const c=await caches.open("gridconvert");await c.put("index.html",r.clone());await c.put("./",r);
+  const idle=!$("home").hidden&&!$("in").value&&!$("name").value;let tried="";try{tried=sessionStorage.getItem("up")}catch(e){}
+  if(idle&&tried!==v){try{sessionStorage.setItem("up",v)}catch(e){}location.reload();return}
+  if(!$("newver")){const b=document.createElement("button");b.id="newver";b.textContent="Update Ready, Tap To Reload";b.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:20";b.onclick=()=>location.reload();document.body.append(b)}}
+ catch(e){}finally{checking=false}}
+update();document.addEventListener("visibilitychange",update);addEventListener("online",update)}
 </script></body></html>
