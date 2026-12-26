@@ -91,7 +91,8 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v3.1</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v3.2</small>
+<script src="irpg.js"></script>
 <script>
 // WGS84 only
 const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
@@ -672,7 +673,7 @@ const MONTHS=[["B","May, Jun, Jul"],["C","Feb, Mar, Apr, Aug, Sep, Oct"],["D","N
 const wx=card("wx","Weather Report",["IRPG 2025, pages 44 To 48","Fine dead fuel moisture = Table A value + correction from Table B, C or D","Night: Table A value + 5","PIG: read from temperature, fuel moisture and shading"],
  group("Observation",field("Location",txt("wloc")),field("Observer",txt("wobs")),field("Date",el("input",{type:"date",id:"wdate"})),field("Time",el("input",{type:"time",id:"wtime"})),el("button",{type:"button",id:"wnow",textContent:"Set To Now"}),field("Elevation (ft)",inp("welev"))),
  group("Temperature And Humidity",field("Dry Bulb (\u00B0F)",inp("wdry")),field("Humidity From",sel("wmode",[["wet","Wet Bulb"],["rh","I Already Have RH"]])),field("Wet Bulb (\u00B0F)",inp("wwet")),field("Relative Humidity (%)",inp("wrh"))),
- group("Wind And Sky",field("Wind From",sel("wdir",["Calm","N","NE","E","SE","S","SW","W","NW","Variable"])),field("Wind Speed (mph)",inp("wspd")),field("Gusts (mph)",inp("wgust")),field("Cloud Cover (%)",inp("wcloud"))),
+ group("Wind And Sky",field("Wind From",sel("wdir",[["","Not Set"],"Calm","N","NE","E","SE","S","SW","W","NW","Variable"])),field("Wind Speed (mph)",inp("wspd")),field("Gusts (mph)",inp("wgust")),field("Cloud Cover (%)",inp("wcloud"))),
  group("Fuel Site",field("Month Table",sel("wmon",MONTHS)),field("Shading Of Surface Fuels",sel("wshade",[["U","Unshaded (Under 50%)"],["S","Shaded (50% Or More)"]])),field("Aspect",sel("wasp",[["0","North"],["1","East"],["2","South"],["3","West"]])),field("Slope",sel("wslp",[["0","0 To 30%"],["1","31% Or More"]])),field("Fire Compared To Weather Site",sel("wrel",[["1","Level (Within 1,000 ft)"],["0","Below (1,000 To 2,000 ft)"],["2","Above (1,000 To 2,000 ft)"]])),field("Remarks",txt("wrem"))),
  result("wxOut"),el("div",{className:"formula",id:"wprev"}),el("button",{type:"button",id:"wcopy",textContent:"Copy Weather Report"}),el("div",{className:"formula",id:"wcopied"}));
 let wxText="",wxFfm=null;
@@ -698,7 +699,7 @@ function wxCalc(){const mode=$("wmode").value;show("wwet",mode==="wet");show("wr
  add("Location",$("wloc").value.trim());add("Observer",$("wobs").value.trim());add("Date/Time",[d,tm.replace(":","")].filter(Boolean).join(" "));add("Elevation",elev===null?"":elev+" ft");
  add("Aspect/Slope",$("wasp").selectedOptions[0].text+", "+$("wslp").selectedOptions[0].text);
  add("Dry bulb",t+" F");if(mode==="wet")add("Wet bulb",Math.round(wet)+" F");add("RH",rh+"%");if(dew!==null)add("Dew point",Math.round(dew)+" F");
- add("Wind",w==="Calm"?"Calm":sp===null?"":w+" "+sp+" mph"+(g===null?"":", gusts "+g));add("Cloud cover",cc===null?"":cc+"%");add("Shading",shade==="S"?"Shaded":"Unshaded");
+ add("Wind",w==="Calm"?"Calm":sp===null?w:(w?w+" ":"")+sp+" mph"+(g===null?"":", gusts "+g));add("Cloud cover",cc===null?"":cc+"%");add("Shading",shade==="S"?"Shaded":"Unshaded");
  add("Fine dead fuel moisture",ffm===null?"":ffm+"%");add("Probability of ignition",pig===null?"":pig+"%");add("Remarks",$("wrem").value.trim());wxText=L.join("\n");say("wprev",L)}
 live(wx,e=>{if(e.target.id==="wdate"&&$("wdate").value){const m=+$("wdate").value.slice(5,7);$("wmon").value=m>=5&&m<=7?"B":[11,12,1].includes(m)?"D":"C"}wxCalc()});
 $("wnow").onclick=()=>{const n=new Date(),p=x=>String(x).padStart(2,"0");$("wdate").value=`${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}`;$("wtime").value=`${p(n.getHours())}:${p(n.getMinutes())}`;$("wdate").dispatchEvent(new Event("input",{bubbles:true}))};
@@ -706,6 +707,29 @@ $("wcopy").onclick=()=>{if(!wxText){say("wcopied",["Nothing to copy yet."]);retu
  navigator.clipboard?navigator.clipboard.writeText(wxText).then(done,fail):fail()};
 $("euse").onclick=()=>{if(wxFfm===null){say("ercOut",["Fill in the Weather Report first, then tap this again."]);return}$("e1h").value=wxFfm;ercCalc()};
 ercCalc();wxCalc();
+/* ---------- IRPG page pop-up: only the pages that match the open calculator ---------- */
+const PAGEMAP={air:[61,62,70,76,77],conv:[95],erc:[39,50],fuel:[90,91],spot:[66,67,68],ref:[43,72,104],pump:[88,89,90],safety:[5,6],sling:[69,71,72],slope:[35],wx:[43,44,45,46,47,48,49,51]};
+document.head.append(el("style",{textContent:`.irpg{position:fixed;inset:0;z-index:50;background:#111;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.irpg[hidden]{display:none}.irpgbar{display:flex;gap:6px;align-items:center;padding:8px;background:#1d2a1d}.irpgbar b{flex:1;min-width:0;color:#ffd23f;font-size:14px;text-align:left}.irpgbar button{width:auto;min-width:42px;min-height:42px;margin:0;padding:4px 10px}
+.irpgscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}.irpgpage{margin:0 0 10px;background:#fff}.irpgpage img{display:block;width:100%;height:auto;max-width:none}.irpgpage figcaption{background:#ffd23f;color:#111;font-weight:700;font-size:13px;padding:3px 8px;text-align:left}.irpg p{color:#fff;padding:16px;text-align:center}`}));
+const zin=el("div"),scroller=el("div",{className:"irpgscroll"},zin),ttl=el("b");
+const zbtn=(t,label,fn)=>{const b=el("button",{type:"button",textContent:t,onclick:fn});b.setAttribute("aria-label",label);return b};
+const box=el("div",{className:"irpg",id:"irpgbox",hidden:true},el("div",{className:"irpgbar"},ttl,zbtn("\u2212","Zoom out",()=>zoom(Z/1.4)),zbtn("+","Zoom in",()=>zoom(Z*1.4)),zbtn("Fit","Fit to screen",()=>zoom(1)),zbtn("Close","Close",()=>shut())),scroller);
+box.setAttribute("role","dialog");document.body.append(box);
+let Z=1;
+function zoom(z,x,y){z=Math.min(6,Math.max(1,z));const r=scroller.getBoundingClientRect(),px=x===undefined?r.width/2:x-r.left,py=y===undefined?r.height/2:y-r.top,k=z/Z,sl=(scroller.scrollLeft+px)*k-px,st=(scroller.scrollTop+py)*k-py;Z=z;zin.style.width=z*100+"%";scroller.scrollLeft=sl;scroller.scrollTop=st}
+function shut(){box.hidden=true;document.body.style.overflow=""}
+function openPages(k){const name=TOOLS.find(t=>t[0]===k)[1];ttl.textContent="IRPG: "+name;zin.textContent="";
+ PAGEMAP[k].forEach(n=>{const src=window.IRPG_PAGES&&IRPG_PAGES[n];zin.append(src?el("figure",{className:"irpgpage"},el("figcaption",{textContent:"IRPG 2025, page "+n}),el("img",{src,alt:"IRPG page "+n})):el("p",{textContent:"Page "+n+" is not saved yet. Open the app once with service."}))});
+ box.hidden=false;document.body.style.overflow="hidden";Z=1;zin.style.width="100%";scroller.scrollTo(0,0)}
+let pinch=null;const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+scroller.addEventListener("touchstart",e=>{if(e.touches.length===2)pinch={d:gap(e.touches),z:Z}},{passive:true});
+scroller.addEventListener("touchmove",e=>{if(pinch&&e.touches.length===2){e.preventDefault();const t=e.touches;zoom(pinch.z*gap(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}},{passive:false});
+scroller.addEventListener("touchend",e=>{if(e.touches.length<2)pinch=null});
+box.addEventListener("gesturestart",e=>e.preventDefault());
+scroller.addEventListener("dblclick",e=>zoom(Z>1.05?1:2.5,e.clientX,e.clientY));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.hidden)shut()});
+Object.keys(PAGEMAP).forEach(k=>$("c-"+k).querySelector("h2").after(el("button",{type:"button",className:"irpgbtn",textContent:"View IRPG Pages",onclick:()=>openPages(k)})));
 openTool("pump");pumpCalc();slope();units();mixReset();$("fpre").value="Saw, Stihl MS 462 (Est.)";$("fpre").onchange();safety();drawLoad();$("avm").value="Airbus AS350 B3 (A-Star)";setAir();conditions();
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));

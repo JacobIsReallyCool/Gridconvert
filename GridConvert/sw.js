@@ -1,5 +1,5 @@
 // Opens from the saved copy at once; fetches any newer version in the background for next launch.
-const C="gridconvert",FILES=["./","index.html","manifest.json","icon-192.png","icon-512.png","apple-touch-icon.png"];
+const C="gridconvert",FILES=["./","index.html","irpg.js","manifest.json","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))))});
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;
  if(new URL(e.request.url).searchParams.has("check"))return;
