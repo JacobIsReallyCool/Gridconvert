@@ -36,126 +36,57 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 .result{border:3px solid var(--head);border-radius:12px;padding:12px;margin:14px 0 2px;font-weight:600}.result::before{content:"ANSWER";display:block;color:var(--head);font-weight:700}
 .group{border:3px solid var(--sub);border-radius:22px;padding:10px;margin:16px 0;background:rgba(0,0,0,.18)}.group>h2{margin:2px 0 6px}
 .mxrow{display:flex;gap:6px}.mxrow>*{min-width:0;flex:1}.mxrow select:first-child{flex:0 0 64px}details>summary{font-weight:700;cursor:pointer;color:var(--head);padding:4px}#calc .formula{white-space:pre-line}
+#float{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);display:flex;gap:8px;justify-content:center;padding:10px;z-index:20}#float button{background:var(--head);color:#1d241a;border:2px solid #1d241a;box-shadow:0 2px 8px #0008}#c-ref{margin-bottom:80px}
 </style></head><body>
 <h1>Grid Convert</h1>
 
 <div class="card center" id="topbox"><nav class="sec"><button id="tab1" hidden>← Back</button><button id="tab2">Saved Points</button><button id="tab4">Calculator</button><button id="tab3">Settings</button></nav>
-<div id="entry"><label for="in">Lat/Long, UTM Or MGRS</label>
+<div id="entry"><label for="in">Lat/Long, UTM, MGRS Or Address</label>
 <input type="text" id="in" placeholder="34 10.5 N 109 57.25 W" autocomplete="off" autocorrect="off" spellcheck="false">
+<div class="mid"><button type="button" id="addr" hidden>Find Address</button></div><div id="matches" class="sec"></div>
 <div id="flag" class="warn" role="status"></div>
 <div id="alt" class="warn" style="white-space:pre-line"></div>
 </div></div>
 <section id="home">
-<div class="card" id="out"><div id="rows"></div><div class="mid"><button id="all">Copy all grids</button></div></div>
+<div class="card" id="out"><div id="rows"></div><div class="mid"><button id="all">Copy All Grids</button></div></div>
 <div class="card center" id="msgbox"><h2>Feedback</h2><div id="msg" role="status"></div></div>
 <div class="card center" id="savebox"><h2>Save This Point</h2>
 <input type="text" id="name" placeholder="Point name (e.g. H-1, DP 3)">
-<div class="save"><button id="save">Save point</button><select id="fmt" aria-label="Format to show in folder"></select></div>
+<div class="save"><button id="save">Save Point</button><select id="fmt" aria-label="Format to show in folder"></select></div>
 <div id="saveMsg" class="warn" role="status"></div>
 <label for="into">Save To Folder</label><select id="into"></select>
 <input type="text" id="newh" placeholder="New folder name">
-<div class="sec"><button id="mkh">Create folder</button></div></div>
+<div class="sec"><button id="mkh">Create Folder</button></div></div>
 </section>
-<section id="calc" hidden>
-<div class="card center"><div class="sec"><button data-calc="pump">Pumps And Hose</button><button data-calc="slope">Slope</button><button data-calc="conv">Conversions</button><button data-calc="fuel">Fuel Run Time</button></div></div>
-<div class="card center" id="c-pump"><h2>Pump And Hose Lay</h2>
-<div class="formula"><b>Formulas (NWCG)</b>
-Pump psi = nozzle psi + friction loss ± elevation + appliances
-Friction loss = C × (gpm ÷ 100)² × (ft ÷ 100)
-C: 1 in = 250, 1½ in = 35
-Smooth tip gpm = 30 × (tip in)² × √nozzle psi
-Elevation: 0.5 psi per ft (uphill adds, downhill subtracts)
-<small>Sources: PMS 447, IRPG (PMS 461), NWCG Firefighter Math, PMS 200 engine types. Planning estimate. Verify against your pump chart and hose rating.</small></div>
-<p>Enter one path, from the pump to the farthest or highest nozzle.</p>
-<div class="group"><h2>Nozzle</h2>
-<label for="noz">Nozzle Type</label><select id="noz"></select>
-<label for="tip">Smooth Tip Size (in), fills gpm</label><input type="number" inputmode="decimal" id="tip">
-<label for="ngpm">Flow Per Nozzle (gpm)</label><input type="number" inputmode="decimal" id="ngpm">
-<label for="npsi">Nozzle Pressure (psi)</label><input type="number" inputmode="decimal" id="npsi">
-<label for="ncount">Nozzles Flowing</label><input type="number" inputmode="numeric" id="ncount" value="1">
-<label for="nter">Extra Nozzle Position, Beyond The Hose</label><select id="nter" class="ter"></select>
-<label for="nel">Extra Nozzle Rise Or Drop (ft)</label><input type="number" inputmode="decimal" id="nel">
-</div>
-<div class="group"><h2>Hose</h2><div id="segs"></div><div class="sec"><button id="addseg">Add Another Hose Size</button></div>
-<label for="apps">Appliances (wyes, tees, valves)</label><input type="number" inputmode="numeric" id="apps" value="0">
-<label for="appl">Loss Per Appliance (psi)</label><input type="number" inputmode="decimal" id="appl" value="5">
-</div>
-<div class="group"><h2>Pump Or Engine</h2><label for="pump">Type</label><select id="pump"></select>
-<label for="pgpm">Pump Flow (gpm)</label><input type="number" inputmode="decimal" id="pgpm">
-<label for="ppsi">At Pressure (psi)</label><input type="number" inputmode="decimal" id="ppsi">
-<label for="src">Water Source</label><select id="src"><option value="tank">Tank</option><option value="flat">Draft, level with pump</option><option value="below">Draft, source downhill of pump</option><option value="above">Source uphill of pump</option></select>
-<label for="tank">Water Tank (gal)</label><input type="number" inputmode="decimal" id="tank">
-<label for="lift">Suction Lift (ft)</label><input type="number" inputmode="decimal" id="lift">
-<label for="siteel">Site Elevation Above Sea Level (ft)</label><input type="number" inputmode="decimal" id="siteel">
-</div>
-<div class="result" id="pumpOut" role="status"></div></div>
-<div class="card center" id="c-slope" hidden><h2>Slope</h2>
-<div class="formula"><b>Formulas (standard math)</b>
-Slope % = elevation change ÷ horizontal distance × 100
-Angle = arctan(elevation change ÷ horizontal distance)
-Slope distance = √(elevation² + horizontal²)
-1 ch = 66 ft</div>
-<div class="group"><h2>Slope From Distance</h2><label for="rise">Elevation Change (ft)</label><input type="number" inputmode="decimal" id="rise">
-<label for="run">Horizontal (Map) Distance</label><input type="number" inputmode="decimal" id="run"><select id="rununit" aria-label="Distance unit"><option value="1">ft</option><option value="66">ch</option><option value="3.280839895">m</option></select>
-<label for="ter">Terrain</label><select id="ter" class="ter"></select>
-</div>
-<div class="group"><h2>Degrees And Percent</h2><label for="deg">Or Convert Degrees</label><input type="number" inputmode="decimal" id="deg">
-<label for="pct">Or Convert Percent</label><input type="number" inputmode="decimal" id="pct">
-</div>
-<div class="result" id="slopeOut" role="status"></div></div>
-<div class="card center" id="c-conv" hidden><h2>Conversions</h2>
-<div class="formula"><b>Formula (standard math)</b>
-Result = amount × (from unit ÷ to unit)
-1 ch = 66 ft, 1 mi = 80 ch, 1 ac = 10 sq ch</div>
-<div class="group"><h2>What To Convert</h2><label for="cat">Category</label><select id="cat"></select><label for="cval">Amount</label><input type="number" inputmode="decimal" id="cval" value="1"><label for="cunit">From Unit</label><select id="cunit"></select>
-</div>
-<div class="result" id="convOut" role="status"></div></div>
-<div class="card center" id="c-fuel" hidden><h2>Fuel Run Time</h2>
-<div class="formula"><b>Formulas (standard math)</b>
-Run time (hr) = fuel (gal) ÷ total burn (gal/hr)
-Fuel needed (gal) = hours × total burn
-Total burn = burn rate × units × (1 + terrain % ÷ 100)</div>
-<p>Use burn rates from your manual or logs. The app doesn't guess how hills change fuel use.</p>
-<div class="group"><h2>Equipment</h2><label for="kind">Equipment</label><select id="kind"><option>Engine or vehicle</option><option>Generator</option><option>Chainsaw</option><option>Portable pump</option><option>Other</option></select>
-<label for="burn">Burn Rate Per Unit (gal/hr)</label><input type="number" inputmode="decimal" id="burn">
-<label for="units">Number Of Units</label><input type="number" inputmode="numeric" id="units" value="1">
-</div>
-<div class="group"><h2>Terrain</h2><label for="fter">Terrain</label><select id="fter" class="ter"></select>
-<label for="fpct">Burn Rate Change For Terrain (%), minus for less</label><input type="number" id="fpct">
-</div>
-<div class="group"><h2>Fuel And Time</h2><label for="have">Fuel On Hand (gal)</label><input type="number" inputmode="decimal" id="have">
-<label for="need">Hours Needed</label><input type="number" inputmode="decimal" id="need">
-</div>
-<div class="result" id="fuelOut" role="status"></div></div>
-</section>
+<section id="calc" hidden></section>
 <section id="settings" hidden>
 <div class="card center"><h2>Background</h2>
-<div class="sec"><button class="plain" data-theme-pick="A">Line gear</button><button class="plain" data-theme-pick="B">Smoke and ember</button><button class="plain" data-theme-pick="C">Daylight khaki</button></div>
+<div class="sec"><button class="plain" data-theme-pick="A">Line Gear</button><button class="plain" data-theme-pick="B">Smoke And Ember</button><button class="plain" data-theme-pick="C">Daylight Khaki</button></div>
 <div class="opt"><label for="cbg">Custom Background Color</label><input type="color" id="cbg"></div>
 <div class="opt"><label for="ccard">Color For All Boxes</label><input type="color" id="ccard"></div>
-<div class="sec"><button id="rbg">Reset background</button></div></div>
-<div class="card center"><h2>AI Theme</h2><p>Copy the request, give it to any AI assistant (needs service), then import its file or paste its reply.</p>
-<div class="sec"><button id="prompt">Copy AI Request</button></div><label for="themeFile">Import Theme File</label><input type="file" id="themeFile" accept=".json,.txt,application/json,text/plain">
+<div class="sec"><button id="rbg">Reset Background</button></div></div>
+<div class="card center"><h2>Theme</h2><p>Copy the request, give it to any AI assistant (needs service), then import its file or paste its reply.</p>
+<div class="sec"><button id="prompt">Copy Request</button></div><label for="themeFile">Import Theme File</label><input type="file" id="themeFile" accept=".json,.txt,application/json,text/plain">
 <textarea id="themeText" rows="3" placeholder="Or paste the AI reply here"></textarea><div class="sec"><button id="applyText">Apply Theme</button></div><div id="themeMsg" class="warn" role="status"></div></div>
 <div class="card center"><h2>Boxes On Main Screen</h2><div id="boxColors"></div>
 <div class="opt"><label for="b-out">Five Grids</label><input type="checkbox" id="b-out"></div>
 <div class="opt"><label for="b-msgbox">Feedback</label><input type="checkbox" id="b-msgbox"></div>
 <div class="opt"><label for="b-savebox">Save This Point</label><input type="checkbox" id="b-savebox"></div>
-<div class="sec"><button id="rbox">Reset boxes</button></div></div>
+<div class="sec"><button id="rbox">Reset Boxes</button></div></div>
 <div class="card center"><h2>Reset All Looks</h2><p>Restores background and boxes. Saved points and folders are not touched.</p>
-<div class="sec"><button id="rall">Reset all looks</button></div></div>
+<div class="sec"><button id="rall">Reset All Looks</button></div></div>
 </section>
 <section id="saved" hidden>
 <div class="card"><label for="view">Folder</label><select id="view"></select>
 <input type="text" id="newf" placeholder="New folder name (e.g. California)">
-<div class="sec"><button id="mk">Create folder</button><button id="rmf">Delete folder</button></div>
+<div class="sec"><button id="mk">Create Folder</button><button id="rmf">Delete Folder</button></div>
 <div id="note" class="warn" role="status"></div></div>
 <div class="card" id="list"></div>
 <div class="card"><h2>Export This Folder</h2>
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v2.4</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v2.7</small>
 <script>
 // WGS84 only
 const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
@@ -263,7 +194,7 @@ function formats(lat,lon){
 const $=i=>document.getElementById(i);let cur=null,pts=[];
 try{pts=JSON.parse(localStorage.getItem("pts"))||[]}catch(e){}
 const store=()=>{try{localStorage.setItem("pts",JSON.stringify(pts))}catch(e){$("note").textContent="Could not save on this device. Export now."}};
-function copy(t,b){const was=b.id==="all"?"Copy all grids":"Copy";const done=ok=>{b.textContent=ok?"Copied":"Select text";setTimeout(()=>b.textContent=was,1200)};
+function copy(t,b){const was=b.dataset.label||(b.dataset.label=b.textContent);const done=ok=>{b.textContent=ok?"Copied":"Select text";setTimeout(()=>b.textContent=was,1200)};
  const old=()=>{const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();done(ok)};
  navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done(1),old):old()}
 const NAMES=["Decimal degrees","Degrees decimal minutes","Degrees minutes seconds","UTM","MGRS / USNG"];
@@ -272,13 +203,33 @@ function row(box,label,text){const r=document.createElement("div");r.className="
  s.textContent=EX[label]?label.replace(/\b[a-z]/g,c=>c.toUpperCase()):label;if(EX[label]){const e=document.createElement("span");e.style.cssText="display:block;font-size:13px;opacity:.75";e.textContent="e.g. "+EX[label];s.append(e)}v.className="val";(text||"\u2014").split(/(?<=,) /).forEach((t,i)=>{const h=document.createElement("span");h.style.display="inline-block";h.textContent=t;if(i)v.append(" ");v.append(h)});d.append(s,document.createElement("br"),v);const b=document.createElement("button");b.textContent="Copy";b.disabled=!text;if(!text)b.style.opacity=.4;b.onclick=()=>copy(text,b);r.append(d,b);box.append(r);return r}
 function say(text,cls){$("msg").textContent=text;$("msg").className=cls||""}
 function draw(f){$("rows").textContent="";NAMES.forEach(k=>row($("rows"),k,f&&f[k]))}
-function blank(){cur=null;$("all").disabled=true;$("all").textContent="Copy all grids";$("saveMsg").textContent="";draw();$("flag").textContent="";say("No errors.")}
-function show(){blank();if(!$("in").value.trim())return;
+function blank(){cur=null;$("all").disabled=true;$("all").textContent="Copy All Grids";$("saveMsg").textContent="";draw();$("flag").textContent="";say("No errors.")}
+
+// ---- street address lookup (U.S. Census geocoder; needs service) ----
+const found={};let asking="",seq=0;
+const looksAddress=t=>/\d/.test(t)&&(/(?!north|south|east|west|lat|lon)\b[a-z]{3,}/i.test(t)||/\d\s+.*\b(st|rd|dr|ln|ct|pl|way|hwy)\b/i.test(t));
+function matches(list){$("matches").textContent="";list.forEach(m=>{const b=document.createElement("button");b.type="button";b.textContent=m.matchedAddress;b.onclick=()=>use(m,list);$("matches").append(b)})}
+function use(m,list){cur={lat:+m.coordinates.y,lon:+m.coordinates.x,fixes:[],notes:[1],type:"street address"};draw(formats(cur.lat,cur.lon));$("all").disabled=false;$("addr").hidden=true;
+ $("flag").textContent="\u26A0 Address location is estimated. See Feedback below.";
+ say(["MATCHED: "+m.matchedAddress,"CHECK: the point is estimated along the street, not the front door. Verify before you send it.",list.length>1?list.length+" matches. Pick the right one above.":""].filter(Boolean).join("\n"),"warn");matches(list.length>1?list:[])}
+function askAddress(){const q=$("in").value.trim();if(!q)return;if(found[q])return use(found[q][0],found[q]);if(asking===q)return;
+ const fail=t=>{$("flag").textContent="\u26A0 Not converted. See Feedback below.";say("ERROR: "+t,"err")};
+ if(window.claude)return fail("Address lookup can't run in this desktop preview. Use the app from your website link.");
+ if(!navigator.onLine)return fail("You need cell service or Wi-Fi to turn an address into a grid. Lat/long, UTM and MGRS still work offline.");
+ asking=q;const id=++seq,name="addr"+Date.now()+id,tag=document.createElement("script");say("Looking up address...");
+ const done=()=>{clearTimeout(limit);tag.remove();window[name]=()=>{};asking=""};
+ const lost=()=>{done();if($("in").value.trim()===q)fail("Couldn't reach the address service. You need service to turn an address into a grid. Check signal and try again.")};
+ const limit=setTimeout(lost,12000);
+ window[name]=data=>{done();if($("in").value.trim()!==q)return;const list=((data.result||{}).addressMatches||[]).slice(0,5);
+  if(!list.length)return fail("No match for that address. Include house number, street, city and state or ZIP. U.S. addresses only; some rural roads and place names won't match.");
+  found[q]=list;use(list[0],list)};
+ tag.onerror=lost;tag.src="https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address="+encodeURIComponent(q)+"&benchmark=4&format=jsonp&callback="+name;document.head.append(tag)}
+function show(){blank();$("addr").hidden=true;$("matches").textContent="";if(!$("in").value.trim())return;
  try{cur=parse($("in").value);draw(formats(cur.lat,cur.lon));$("all").disabled=false;
   if(cur.fixes.length)$("flag").textContent="\u26A0 Your input was altered. Check Feedback below.";
   else if(cur.notes.length)$("flag").textContent="\u26A0 Check Feedback below.";
   say([...cur.fixes.map(x=>"ALTERED: "+x),...cur.notes.map(x=>"CHECK: "+x),"Read as "+cur.type+"."].join("\n"),cur.fixes.length||cur.notes.length?"warn":"")}
- catch(e){cur=null;draw();$("flag").textContent="\u26A0 Not converted. See Feedback below.";say("ERROR: "+e.message,"err")}}
+ catch(e){cur=null;draw();const q=$("in").value.trim();if(looksAddress(q)){$("addr").hidden=false;if(found[q])return use(found[q][0],found[q]);say("Looks like a street address. Tap Find Address (needs service).","warn");return}$("flag").textContent="\u26A0 Not converted. See Feedback below.";say("ERROR: "+e.message,"err")}}
 function tab(n){$("home").hidden=n!==1;$("entry").hidden=n!==1;$("saved").hidden=n!==2;$("tab1").hidden=n===1;$("tab2").hidden=n!==1;$("tab3").hidden=n!==1;$("settings").hidden=n!==3;$("tab4").hidden=n!==1;$("calc").hidden=n!==4;$("note").textContent=""}
 $("all").onclick=()=>{if(!cur)return;const altered=cur.fixes.length>0;copy(Object.values(formats(cur.lat,cur.lon)).join("\n"),$("all"));
  if(altered)$("flag").textContent="\u26A0 Copied, but your input was altered. Verify before you send it."};
@@ -288,10 +239,10 @@ pts.forEach(p=>p.folder=p.folder||"General");
 folders=[...new Set(["General",...folders,...pts.map(p=>p.folder)])];
 const keep=()=>{store();try{localStorage.setItem("folders",JSON.stringify(folders))}catch(e){}};
 const ALL="";
-function options(sel,all,value){sel.textContent="";if(all)sel.add(new Option("All folders",ALL));folders.forEach(n=>sel.add(new Option(n+" ("+pts.filter(p=>p.folder===n).length+")",n)));sel.value=value}
+function options(sel,all,value){sel.textContent="";if(all)sel.add(new Option("All Folders",ALL));folders.forEach(n=>sel.add(new Option(n+" ("+pts.filter(p=>p.folder===n).length+")",n)));sel.value=value}
 const shown=()=>pts.filter(p=>$("view").value===ALL||p.folder===$("view").value);
 // two taps to delete: pop-up confirm boxes are blocked in some viewers
-function sure(b,go){const t=b.textContent;let armed=false;b.onclick=()=>{if(armed){go();return}armed=true;b.textContent="Tap again";setTimeout(()=>{armed=false;b.textContent=t},3000)}}
+function sure(b,go){const t=b.textContent;let armed=false;b.onclick=()=>{if(armed){go();return}armed=true;b.textContent="Tap Again";setTimeout(()=>{armed=false;b.textContent=t},3000)}}
 function list(view){let last="";try{last=localStorage.getItem("last")}catch(e){}
  const into=folders.includes($("into").value)?$("into").value:folders.includes(last)?last:"General";
  view=view??$("view").value;if(view!==ALL&&!folders.includes(view))view=ALL;
@@ -311,10 +262,11 @@ function addFolder(field,msg){const n=$(field).value.trim();if(!n){$(msg).textCo
  list(field==="newf"?use:undefined);$("into").value=use;remember();$(msg).textContent=have?"That folder already exists. Selected it.":"Folder "+use+" created and selected.";return use}
 $("mk").onclick=()=>addFolder("newf","note");$("mkh").onclick=()=>addFolder("newh","saveMsg");
 sure($("rmf"),()=>{const n=$("view").value;pts=pts.filter(p=>p.folder!==n);folders=folders.filter(x=>x!==n);keep();list(ALL);$("note").textContent="Deleted folder "+n+" and its points."});
-let timer;$("in").oninput=e=>{clearTimeout(timer);if(/Paste|Drop|Replacement/.test(e.inputType||"")){show();return}blank();timer=setTimeout(show,700)};$("in").onchange=()=>{clearTimeout(timer);show()};
+$("addr").onclick=askAddress;$("in").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(timer);show();if(!$("addr").hidden)askAddress()}};
+let timer;$("in").oninput=e=>{clearTimeout(timer);if(/Paste|Drop|Replacement/.test(e.inputType||"")){show();if(!$("addr").hidden)askAddress();return}blank();$("addr").hidden=true;$("matches").textContent="";timer=setTimeout(show,700)};$("in").onchange=()=>{clearTimeout(timer);if(cur&&found[$("in").value.trim()])return;show()};
 $("save").onclick=()=>{if(!cur){$("saveMsg").textContent="Enter a valid coordinate at the top first.";return}
  if($("newh").value.trim())addFolder("newh","saveMsg");
- pts.push({name:$("name").value.trim()||"Point "+(pts.length+1),lat:cur.lat,lon:cur.lon,folder:$("into").value,fmt:$("fmt").value});keep();remember();list();$("name").value="";$("saveMsg").textContent="Saved to "+$("into").value+".";$("save").textContent="Saved";setTimeout(()=>$("save").textContent="Save point",1200)};
+ pts.push({name:$("name").value.trim()||"Point "+(pts.length+1),lat:cur.lat,lon:cur.lon,folder:$("into").value,fmt:$("fmt").value});keep();remember();list();$("name").value="";$("saveMsg").textContent="Saved to "+$("into").value+".";$("save").textContent="Saved";setTimeout(()=>$("save").textContent="Save Point",1200)};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const title=()=>$("view").value||"All points";
 function build(t){const f=v=>v.toFixed(7),pts=shown();
@@ -378,231 +330,267 @@ Object.entries(PARTS).forEach(([id,name])=>{const d=document.createElement("div"
  const i=document.createElement("input");i.type="color";i.id="col-"+id;i.oninput=()=>{look.colors={...look.colors,[id]:i.value};saveLook()};d.append(l,i);$("boxColors").append(d)});
 new MutationObserver(mirror).observe($("msg"),{childList:true,characterData:true,subtree:true,attributes:true});
 paint();
-const UNITS={"Distance":{ft:.3048,yd:.9144,m:1,ch:20.1168,km:1000,mi:1609.344,NM:1852},
-"Weight":{oz:.028349523125,lb:.45359237,kg:1,"short ton":907.18474},
-"Liquids (US)":{"fl oz":.0295735295625,qt:.946352946,L:1,gal:3.785411784},
-"Wind, speed and spread":{mph:.44704,kt:1852/3600,"km/h":1/3.6,"m/s":1,"ch/h":20.1168/3600},
-"Area":{"sq ch":404.68564224,ac:4046.8564224,ha:10000,"sq mi":2589988.110336}};
-const num=id=>{const t=$(id).value.trim();return t===""?null:Number(t)};
-const fix=x=>x!==0&&Math.abs(x)<.001?x.toPrecision(3):(+x.toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
-// put a border around every editable item
-function boxFields(){$("calc").querySelectorAll("label").forEach(l=>{if(l.parentElement.classList.contains("field"))return;const c=$(l.htmlFor);if(!c)return;const d=document.createElement("div");d.className="field";l.before(d);d.append(l,c)})}
-const show1=(id,on)=>{$(id).closest(".field").hidden=!on};
-function slope(){const h=num("rise"),r=num("run"),d=num("deg"),p=num("pct"),out=[];
- if(h!==null&&r!==null){if(r<=0)out.push("Distance must be more than zero.");else{const run=r*+$("rununit").value,x=Math.abs(h)/run,t=$("ter").value;
-  const a=t==="flat"?0:x;out.push(`SLOPE: ${fix(a*100)}%${t==="flat"?" (flat)":" "+(t==="up"?"uphill":"downhill")}`,`Angle: ${fix(Math.atan(a)*180/Math.PI)}\u00B0`,`Distance along slope: ${fix(t==="flat"?run:Math.hypot(h,run))} ft`)}}
- if(d!==null)out.push(d<0||d>=90?"Degrees must be 0 to under 90.":`${fix(d)}\u00B0 = ${fix(Math.tan(d*Math.PI/180)*100)}% slope`);
- if(p!==null)out.push(p<0?"Percent must be 0 or more.":`${fix(p)}% slope = ${fix(Math.atan(p/100)*180/Math.PI)}\u00B0`);
- $("slopeOut").textContent=out.join("\n")||"Enter elevation change and distance."}
-function units(){$("cunit").textContent="";Object.keys(UNITS[$("cat").value]).forEach(u=>$("cunit").add(new Option(u)));convert()}
-function convert(){const set=UNITS[$("cat").value],v=num("cval"),from=$("cunit").value;
- $("convOut").textContent=v===null?"Enter an amount.":Object.entries(set).filter(([u])=>u!==from).map(([u,f])=>`${fix(v*set[from]/f)} ${u}`).join("\n")}
-function fuel(){const b=num("burn"),n=num("units"),h=num("have"),need=num("need"),t=$("fter").value,c=t==="flat"?0:num("fpct")??0;show1("fpct",t!=="flat");const out=[];
- if(!(b>0)||!(n>=1))out.push("Enter a burn rate and at least one unit.");else if(c<=-100)out.push("Terrain change must be more than -100%.");else{const total=b*n*(1+c/100);out.push(`TOTAL BURN: ${fix(total)} gal/hr`);
-  if(t!=="flat"&&num("fpct")===null)out.push("No terrain change entered, so the flat burn rate is used.");
-  if(h!==null&&h>=0){const m=Math.floor(h/total*60+1e-9);out.push(`Run time: ${Math.floor(m/60)} hr ${m%60} min`)}
-  if(need!==null&&need>=0){const g=need*total;out.push(`Fuel needed for ${fix(need)} hr: ${fix(Math.ceil(g*100-1e-9)/100)} gal`);if(h!==null&&g>h)out.push(`Short by ${fix(Math.ceil((g-h)*100-1e-9)/100)} gal`)}
-  if(h!==null||need!==null)out.push("No reserve included.")}
- $("fuelOut").textContent=out.join("\n")}
-// NWCG figures. fl = IRPG rounded psi per 100 ft; c = PMS 447 coefficient; fill = gallons per 100 ft
-const HOSE={"1\u00BD in":{c:35,fl:{20:1,30:5,60:15},fill:9},"1 in":{c:250,fl:{10:5,20:10,30:20},fill:4},"\u00BE in":{fill:2},"2\u00BD in":{},"Other":{}};
-// [name, tip in, gpm, psi]
-const NOZ=[["Forester 3/16 tip",.1875,7,50],["Forester 3/8 tip",.375,30,50],["Adjustable 1 in","",20,100],["Adjustable 1\u00BD in","",60,100],["My nozzle","","",""]];
-const PUMPS=[["Type 3 engine",[[150,250]],500],["Type 4 engine",[[50,100]],750],["Type 5 engine",[[50,100]],400],["Type 6 engine",[[50,100]],150],["Type 7 engine",[[10,100]],50],["Type 1 engine",[[1000,150]],300],["Type 2 engine",[[500,150]],300],["High pressure portable pump",[[78,100],[65,150],[32,250],[18,300]],""],["My pump",null,""]];
-let segId=0;
-function addSeg(){const d=document.createElement("div");d.className="card seg";const n=++segId;
- const field=(text,el,key)=>{const l=document.createElement("label");l.textContent=text;el.id=key+"-"+n;l.htmlFor=el.id;el.dataset.k=key;d.append(l,el);return el};
- const size=document.createElement("select");Object.keys(HOSE).forEach(k=>size.add(new Option(k)));field("Hose Size",size,"size");
- const inp=v=>{const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.value=v;return i};
- field("Length Of Each Hose (ft)",inp(100),"len");field("Quantity Of Hoses",inp(1),"qty");field("Flow In This Hose (gpm, blank = all nozzles)",inp(""),"gpm");field("My Friction Loss Per 100 ft, One Line (optional)",inp(""),"own");
- const lay=document.createElement("select");lay.add(new Option("Single line","1"));lay.add(new Option("Two parallel lines","4"));field("Lay",lay,"par");
- const ter=document.createElement("select");terrain(ter);field("Terrain For This Hose",ter,"ter");field("Rise Or Drop Over This Hose (ft)",inp(""),"el");
- const rm=document.createElement("button");rm.textContent="Remove";rm.onclick=()=>{d.remove();pumpCalc()};d.append(rm);$("segs").append(d);boxFields()}
-function terrain(s){[["flat","Flat"],["up","Uphill"],["down","Downhill"]].forEach(([v,t])=>s.add(new Option(t,v)))}
-const sign={flat:0,up:1,down:-1};
-function pumpCalc(){const src=$("src").value;show1("nel",$("nter").value!=="flat");show1("tank",src==="tank");show1("lift",src==="below");show1("siteel",src==="below");
- document.querySelectorAll(".seg").forEach(s=>{s.querySelector("[data-k=el]").closest(".field").hidden=s.querySelector("[data-k=ter]").value==="flat"});
- const out=t=>$("pumpOut").textContent=t,g=num("ngpm"),np=num("npsi"),cnt=num("ncount"),ap=num("apps")??0,al=num("appl")??0;
- if(!(g>0)||np===null||!(np>=0)||!(cnt>=1))return out("Enter nozzle flow, pressure and count.");
- const total=g*cnt,segs=[...document.querySelectorAll(".seg")];if(!segs.length)return out("Add at least one hose.");
- let fl=0,fill=0,net=0,feet=0,unknownFill=false;const notes=[],nter=$("nter").value;
- if(ap<0||al<0)return out("Appliances can't be negative.");
- if(nter!=="flat"){const e=num("nel");if(!(e>=0))return out("Enter the nozzle rise or drop in ft, as a positive number.");net+=sign[nter]*e}
- for(const [i,s] of segs.entries()){const v=k=>s.querySelector(`[data-k=${k}]`).value,size=v("size"),h=HOSE[size],len=Number(v("len")),qty=Number(v("qty")),q=v("gpm")===""?total:Number(v("gpm")),lines=v("par")==="4"?2:1,div=lines===2?4:1,ter=v("ter");
-  if(!(len>0)||!(qty>0)||!(q>0))return out(`Hose ${i+1}: enter a length, quantity and flow above zero.`);
-  const L=len*qty;let per,from;
-  if(v("own")!==""){per=Number(v("own"));from="your figure";if(!(per>=0))return out(`Hose ${i+1}: friction loss can't be negative.`)}
-  else if(h.fl&&h.fl[q]!==undefined){per=h.fl[q];from="IRPG"}
-  else if(h.c){per=h.c*(q/100)**2;from="PMS 447"}
-  else return out(`Hose ${i+1}: no NWCG figure loaded for ${size} hose. Enter your friction loss per 100 ft.`);
-  if(ter!=="flat"){if(v("el")===""||!(Number(v("el"))>=0))return out(`Hose ${i+1}: enter the rise or drop in ft, as a positive number.`);net+=sign[ter]*Number(v("el"))}
-  const loss=per/div*L/100;fl+=loss;feet+=L;notes.push(`Hose ${i+1}: ${fix(L)} ft of ${size}, ${fix(q)} gpm, ${fix(loss)} psi friction (${from})`);
-  if(h.fill)fill+=h.fill*L/100*lines;else unknownFill=true}
- const head=net*.5,app=ap*al,raw=np+fl+head+app,pdp=Math.max(0,Math.ceil(raw-1e-9));
- const res=[`PUMP PRESSURE: ${pdp} psi`,`TOTAL FLOW: ${fix(total)} gpm`,`Total friction loss: ${fix(fl)} psi`,`Total hose on path: ${fix(feet)} ft`,`${fix(np)} nozzle + ${fix(fl)} friction ${head<0?"\u2212":"+"} ${fix(Math.abs(head))} elevation + ${fix(app)} appliances`,...notes];
- if(raw<0)res.push("WARNING: gravity gives more than the nozzle pressure you entered. Pressure at the nozzle will be higher.");
- const pick=PUMPS.find(p=>p[0]===$("pump").value),pts2=pick[1]||[[num("pgpm"),num("ppsi")]];
- if(pts2[0][0]>0&&pts2[0][1]>0){const hit=pts2.find(([,p])=>p>=pdp);
-  if(!hit)res.push("WARNING: pressure is above the listed rating for this pump.");
-  else if(total>hit[0])res.push(`WARNING: flow is above the ${hit[0]} gpm listed at ${hit[1]} psi.`);
-  else res.push(`Within the listed ${hit[0]} gpm at ${hit[1]} psi.`)}
- if(fill)res.push(`Water to fill hose: ${fix(fill)} gal`+(unknownFill?" (some sizes not counted)":""));
- if(src==="tank"){const tank=num("tank");if(tank>0){const left=tank-fill;res.push(left>0?`Tank lasts about ${fix(Math.floor(left/total*10)/10)} min after filling hose, no resupply.`:"WARNING: the hose holds as much as the tank or more.")}}
- if(src==="below"){const lift=num("lift"),alt=Math.max(0,num("siteel")??0),max=22-alt/1000;
-  res.push(`Draft limit (IRPG): about ${fix(max)} ft`+(num("siteel")===null?" at sea level. Enter site elevation.":""));if(lift!==null&&lift>max)res.push("WARNING: suction lift is past the draft limit.")}
- out(res.join("\n"))}
-function setNoz(){const n=NOZ[$("noz").selectedIndex];$("tip").value=n[1];$("ngpm").value=n[2];$("npsi").value=n[3]}
-function tipFlow(){const d=num("tip"),p=num("npsi");if(d>0&&p>=0&&p!==null)$("ngpm").value=(30*d*d*Math.sqrt(p)).toFixed(1)}
-function setPump(){const p=PUMPS.find(x=>x[0]===$("pump").value),custom=!p[1];$("tank").value=p[2];
- $("pgpm").value=custom?"":p[1][0][0];$("ppsi").value=custom?"":p[1][0][1];$("pgpm").readOnly=$("ppsi").readOnly=!custom}
-document.querySelectorAll("select.ter").forEach(terrain);
-Object.keys(UNITS).forEach(k=>$("cat").add(new Option(k)));NOZ.forEach(n=>$("noz").add(new Option(n[0])));PUMPS.forEach(p=>$("pump").add(new Option(p[0])));
-boxFields();$("run").closest(".field").append($("rununit"));
-$("noz").selectedIndex=1;setNoz();setPump();addSeg();
-$("noz").onchange=setNoz;$("pump").onchange=setPump;$("addseg").onclick=()=>{addSeg();pumpCalc()};
-$("tip").oninput=()=>{$("noz").selectedIndex=NOZ.length-1;tipFlow()};
-$("npsi").oninput=()=>{if($("tip").value)tipFlow()};
-$("ngpm").oninput=()=>{$("tip").value="";$("noz").selectedIndex=NOZ.length-1};
-$("kind").onchange=()=>{if($("kind").value==="Portable pump"){if(!$("burn").value)$("burn").value="1.2"}else if($("burn").value==="1.2")$("burn").value="";fuel()};
-for(const [id,fn] of [["c-pump",pumpCalc],["c-slope",slope],["c-fuel",fuel]]){$(id).addEventListener("input",fn);$(id).addEventListener("change",fn)}
-$("cat").onchange=units;$("cunit").onchange=$("cval").oninput=convert;
-document.querySelectorAll("[data-calc]").forEach(b=>b.onclick=()=>["pump","slope","conv","fuel"].forEach(k=>$("c-"+k).hidden=k!==b.dataset.calc));
-pumpCalc();slope();units();fuel();
-// ---- v2.4: field tools (IRPG 2025, PMS 510, PMS 200, FS airtanker standards, maker specs) ----
 (()=>{
-const calc=$("calc"),nav=calc.querySelector("[data-calc]").parentElement;
+// ---- Calculator v2.6. Sources are named on each screen. ----
+const num=id=>{const t=$(id).value.trim();return t===""?null:Number(t)};
+const fix=x=>x!==0&&Math.abs(x)<.001?x.toPrecision(3):(+x.toFixed(2)).toLocaleString("en-US",{maximumFractionDigits:2});
+const fmt=x=>x.toLocaleString("en-US");
 const el=(t,a={},...k)=>{const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e};
 const inp=(id,v="")=>el("input",{type:"number",inputMode:"decimal",id,value:v});
-const sel=(id,opts)=>{const s=el("select",{id});opts.forEach(o=>s.add(new Option(o)));return s};
-const group=(title,...pairs)=>{const g=el("div",{className:"group"},el("h2",{textContent:title}));for(const [t,c] of pairs)g.append(el("label",{textContent:t,htmlFor:c.id}),c);return g};
-const card=(id,title,formula,...k)=>{const c=el("div",{className:"card center",id:"c-"+id,hidden:true},el("h2",{textContent:title}));
- if(formula)c.append(el("div",{className:"formula",textContent:formula}));c.append(...k);calc.append(c);return c};
+const txt=id=>el("input",{type:"text",id,autocomplete:"off"});
+const sel=(id,opts)=>{const s=el("select",{id});opts.forEach(o=>s.add(Array.isArray(o)?new Option(o[1],o[0]):new Option(o)));return s};
+const field=(label,c)=>el("div",{className:"field"},el("label",{textContent:label,htmlFor:c.id}),c);
+const group=(title,...k)=>el("div",{className:"group"},el("h2",{textContent:title}),...k);
+const show=(id,on)=>{$(id).closest(".field").hidden=!on};
+const say=(id,a)=>$(id).textContent=a.join("\n");
 const result=id=>{const r=el("div",{className:"result",id});r.setAttribute("role","status");return r};
 const live=(c,fn)=>{c.addEventListener("input",fn);c.addEventListener("change",fn)};
-const say=(id,a)=>$(id).textContent=a.join("\n");
 const lines=a=>el("div",{className:"formula",textContent:a.join("\n")});
-const ref=(title,a)=>el("details",{className:"group"},el("summary",{textContent:title}),lines(a));
+const ref=(title,a,open)=>el("details",{className:"group"},el("summary",{textContent:title}),lines(a));
+const calc=$("calc"),TOOLS=[["air","Aircraft"],["conv","Conversions"],["fuel","Fuel Run Time"],["spot","Helispot"],["ref","Pocket Reference"],["pump","Pumps And Hoses"],["safety","Safety Zone"],["sling","Sling Loads"],["slope","Slope"]];
+const nav=el("div",{className:"sec"});calc.append(el("div",{className:"card center"},nav));
+TOOLS.forEach(([k,t])=>{const b=el("button",{type:"button",textContent:t,onclick:()=>openTool(k)});b.dataset.calc=k;nav.append(b)});
+const card=(id,title,formula,...k)=>{const c=el("div",{className:"card center",id:"c-"+id,hidden:true},el("h2",{textContent:title}));if(formula)c.append(lines(formula));c.append(...k);calc.append(c);return c};
 
-// optional site conditions, shared by every tool
-const cond=el("div",{className:"card center",id:"cond"},group("Site Conditions (optional)",["Elevation (ft)",inp("celev")],["Temperature (\u00B0F)",inp("ctemp")]),el("div",{className:"formula",id:"condOut"}));
-nav.closest(".card").after(cond);
+/* ---------- density altitude, shown only on aviation tools ---------- */
+const cond=el("div",{className:"card center",id:"cond",hidden:true},group("Density Altitude (Optional)",field("Elevation (ft)",inp("celev")),field("Temperature (\u00B0F)",inp("ctemp"))),el("div",{className:"formula",id:"condOut"}));
+calc.append(cond);
 function density(){const e=num("celev"),f=num("ctemp");if(e===null||f===null)return null;return Math.round((e+118.8*((f-32)*5/9-(15-1.98*e/1000)))/100)*100}
-function conditions(){const e=num("celev"),d=density(),o=[];
- if(d!==null)o.push(`Density altitude: about ${d.toLocaleString("en-US")} ft (estimate)`);
- else o.push("Leave blank if unknown. Everything still calculates.");
- if(e!==null||num("ctemp")!==null)o.push("Used for density altitude and draft lift. Burn rates, safety zones and hose friction are NOT adjusted.");
- say("condOut",o);
- if(e!==null&&$("siteel")){$("siteel").value=e;pumpCalc()}
- payload();heli()}
-live(cond,conditions);
+function conditions(){const d=density();say("condOut",[d===null?"Enter both to estimate density altitude.":`DENSITY ALTITUDE: about ${fmt(d)} ft (estimate). Higher means less lift.`]);heli();payload();air()}
 
-// safety zone
-const sz=card("safety","Safety Zone","IRPG\nSeparation distance = 4 \u00D7 max continuous flame height\nArea = \u03C0 \u00D7 distance\u00B2 \u00F7 43,560\nFlat ground, no wind, radiant heat only",
- group("Fire",["Flame Height (ft)",inp("szf")]),group("Wind And Slope",["Wind Speed (mph)",inp("szw")],["Slope (%)",inp("szs")]),result("szOut"),
- ref("IRPG Table (3-person engine crew)",["10 ft flame: 40 ft, 1/10 ac","20 ft flame: 80 ft, 1/2 ac","50 ft flame: 200 ft, 3 ac","100 ft flame: 400 ft, 12 ac","200 ft flame: 800 ft, 46 ac"]));
-function safety(){const f=num("szf"),w=num("szw"),s=num("szs");if(!(f>0))return say("szOut",["Enter flame height."]);
- const d=4*f,ac=Math.PI*d*d/43560,o=[`SEPARATION DISTANCE: ${fix(d)} ft (radius to nearest fuels)`,`Clear circle: ${fix(2*d)} ft across`,`Area: ${ac<10?ac.toFixed(2):Math.round(ac)} ac`];
- if(w>10||s>20)o.push("WARNING: wind over 10 mph or slope over 20%. These figures are too small. IRPG says the zone may need to be MORE than double.");
- else o.push("Downwind or upslope of the fire needs more distance.");
- say("szOut",o)}
-live(sz,safety);
-
-// helispot
-const HELI={"Type 1":{pad:30,circ:110,sep:185,gap:75,load:5000,seat:"15+",water:700},"Type 2":{pad:20,circ:90,sep:140,gap:50,load:2500,seat:"9-14",water:300},"Type 3":{pad:15,circ:75,sep:110,gap:35,load:1200,seat:"4-8",water:100}};
-const hs=card("spot","Helispot And Landing Area","IRPG and PMS 510\nSafety circle is at least 1.5 \u00D7 rotor diameter\nPad slope no more than 9:1 (6\u00B0, 11%)\nNothing over 18 in high in the area",
- group("Pick A Helicopter",["Helicopter Type",sel("hstype",Object.keys(HELI))]),result("hsOut"),
- group("Or Check Your Spot",["Safety Circle You Cleared (ft across)",inp("hsc")],["Touchdown Pad (ft, shortest side)",inp("hsp")],["Pad Slope (%)",inp("hss")]),result("fitOut"),
- ref("Approach And Departure",["Path about 300 ft long, sloping down and away","Width: at least the safety circle diameter; 20\u00B0 spread is safer","Obstacle limit from circle edge: 10 ft high at 80 ft, 20 ft at 160 ft, 30 ft at 240 ft, 40 ft at 320 ft"]),
- ref("Helispot Checks",["40 BC fire extinguisher (20 lb)","Remove loose debris and control dust","No smoking within 50 ft of aircraft","Paracargo drop site: about 1 ac; camps 600 ft or more from target"]));
-function heli(){const h=HELI[$("hstype").value],d=density();const o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,`Pad to pad: ${h.sep} ft`,`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${h.load.toLocaleString("en-US")} lb (at 59\u00B0F, sea level)`,`Passenger seats: ${h.seat}`,`Water or retardant: ${h.water} gal`];
- if(d!==null&&d>0)o.push(`At about ${d.toLocaleString("en-US")} ft density altitude, expect LESS lift. The pilot's load calculation governs.`);say("hsOut",o);
- const c=num("hsc"),p=num("hsp"),s=num("hss");if(c===null||p===null)return say("fitOut",["Enter your circle and pad size."]);
- if(s!==null&&s>11)return say("fitOut",["DOES NOT MEET: pad slope is over 11%."]);
- const fit=Object.entries(HELI).filter(([,v])=>c>=v.circ&&p>=v.pad).map(([k])=>k);
- say("fitOut",[fit.length?`MEETS MINIMUMS FOR: ${fit.join(", ")}`:"DOES NOT MEET any type. Type 3 needs a 75 ft circle and 15 \u00D7 15 ft pad.",s===null?"Slope not checked.":"Slope OK.","Also check obstacles and the approach path."])}
-live(hs,heli);
-
-// longline and sling loads
-const WT=[["Cargo net 12\u00D712 ft",20],["Cargo net 20\u00D720 ft",45],["Fish net",5],["Cargo hook",35],["Lead line 12 ft",10],["Long line 50 ft",30],["Swivel",5],["Cubee water 5 gal",45],["Canteen 1 gal",10],["MRE case",25],["Jerry can fuel 5 gal",45],["Dolmar full",15],["Drip torch full",15],["Fusee case",36],["Chainsaw",25],["Hand tool",8],["Backpack pump full",45],["Hose 1\u00BD in, 100 ft",23],["Hose 1 in, 100 ft",11],["Hose \u00BE in, 1,000 ft case",30],["Suction hose 8 ft",10],["Mark 3 pump with kit",150],["Stokes with backboard",40],["Trauma bag",35]];
-const wtg=el("div",{className:"group"},el("h2",{textContent:"Load Items (quantity)"}));
-WT.forEach(([n,w],i)=>{const q=inp("wt"+i);wtg.append(el("label",{textContent:`${n} (${w} lb)`,htmlFor:q.id}),q)});
-const ll=card("sling","Longline And Sling Load","Total = item weight (IRPG) \u00D7 quantity\nPlanning total only. The helicopter manifest and pilot's load calculation govern.",
- group("Limits",["Helicopter Type",sel("sltype",Object.keys(HELI))],["Net / Lead Line / Swivel Rating (lb)",sel("slrate",["3000","6000","300"])],["Other Weight (lb)",inp("slx")]),wtg,result("slOut"),
- ref("Sling Gear (PMS 510)",["Square nets: 12\u00D712 ft = 3,000 lb; 15\u00D715 ft = 6,000 lb","Round nets: 12 ft = 3,000 lb; 15 ft = 6,000 lb","Lightweight synthetic net (10-12 ft): 300 lb max","Lead lines and swivels: rated 3,000 or 6,000 lb","Standard lead line: 12 ft","No unstamped swivels; no aluminum-swaged lead lines","Longline sections: 50 ft or longer; bucket longline at least 50 ft"]),
- ref("Longline Site",["Mark the drop spot with a large X; swivel on the hook (IRPG)","Rotor clearance = the safety circle for that helicopter type","Obstacle within \u00BD rotor diameter of the rotor circle: pilot may need a longer line","No slope or wind limit found in the sections read"]));
-function payload(){if(!$("sltype"))return;let t=num("slx")??0;WT.forEach(([,w],i)=>t+=w*Math.max(0,num("wt"+i)??0));
- const h=HELI[$("sltype").value],rate=+$("slrate").value,o=[`TOTAL LOAD: ${fix(t)} lb`,`${$("sltype").value} payload: ${h.load.toLocaleString("en-US")} lb. Gear rating: ${rate.toLocaleString("en-US")} lb.`];
- if(t>h.load)o.push(`WARNING: ${fix(t-h.load)} lb over the ${$("sltype").value} payload.`);if(t>rate)o.push(`WARNING: ${fix(t-rate)} lb over the gear rating.`);
- if(t<=h.load&&t<=rate)o.push("Under both listed limits.");if(density()>0)o.push("High density altitude lowers real payload.");say("slOut",o)}
-live(ll,payload);
-
-// aircraft
-const BURN={"Bell 206B-III":27,"Bell 206L-4":38,"Bell 407":44,"Airbus AS-350B-3 (A-Star)":50,"Airbus EC 130-B4":53,"MD 500D/E":28,"MD 530F":34,"Bell 205A-1++":90,"Bell 210":90,"Bell 212 / 212HP":100,"Bell 412":110,"Kaman K-1200 (K-MAX)":86,"Leonardo AW 139":129,"Bell 214B":160,"Sikorsky S-70 / UH-60":160,"Sikorsky S-61 / H-3":170,"Boeing CH-47":405,"Sikorsky S-64E / CH-54A":506,"Sikorsky S-64F / CH-54B":522};
-const TANK={"DC-10 (VLAT)":[9400,380],"C-130":[4000,300],"Boeing 737":[4000,430],"BAe-146":[3000,340],"RJ85":[3000,340],"MD-87":[3000,320],"C-130 MAFFS":[3000,300],"Q400":[2640,365]};
-const av=card("air","Aircraft","Flight time = fuel on board \u00F7 burn rate (no reserve)\nTransit time = distance \u00F7 speed",
- group("Helicopter Fuel Time",["Helicopter Model",sel("avm",Object.keys(BURN))],["Fuel On Board (gal), from pilot",inp("avf")]),result("avOut"),
- group("Airtanker",["Airtanker Model",sel("atm",Object.keys(TANK))],["Distance To Fire (NM)",inp("atd")]),result("atOut"),
- ref("Airtanker Classes (gal)",["VLAT: over 6,000 (DC-10)","Type 1: 3,000-5,999 (BAe-146, RJ85, MD-87, C-130, 737)","Type 2: 1,800-2,999 (Q400, CV-580, P-3)","Type 3: 800-1,799 (S-2T, AT-802F)","Type 4: up to 799 (Thrush, M18T)"]),
- ref("Minimum Drop Height",["SEAT: 60 ft above vegetation (90 ft optimum)","LAT: 150 ft","VLAT: 200 ft","Water scooper (CL 215/415): 150 ft"]),
- ref("Helicopter Type Examples (PMS 200)",["Type 1: CH-47, CH-54","Type 2: Bell 204, 205A1++, 212HP","Type 3: Bell 407, A-Star B3"]));
-function air(){const m=$("avm").value,b=BURN[m],f=num("avf"),o=[`Listed burn: ${b} gal/hr`];
- if(f>0){const mn=Math.floor(f/b*60);o.push(`FLIGHT TIME: ${Math.floor(mn/60)} hr ${mn%60} min, no reserve`)}else o.push("Enter fuel on board for flight time.");say("avOut",o);
- const [g,k]=TANK[$("atm").value],d=num("atd"),a=[`Retardant: ${g.toLocaleString("en-US")} gal`,`Cruise on fire response: about ${k} kt`];
- if(d>0)a.push(`ONE-WAY TRANSIT: about ${Math.round(d/k*60)} min (cruise only)`);say("atOut",a)}
-live(av,air);
-
-// conversions: add and subtract mixed units
-const mx=group("Add Or Subtract Units",["Category",sel("mxcat",Object.keys(UNITS))],["Answer In",sel("mxto",[])]),rows=el("div",{id:"mxrows"});
-const addBtn=el("button",{type:"button",id:"mxadd",textContent:"Add Another"});mx.append(rows,addBtn);$("c-conv").append(mx,result("mxOut"));
-let n=0;
-function addRow(u){const i=++n,set=Object.keys(UNITS[$("mxcat").value]),r=el("div",{className:"field mxrow"});
- const op=sel("mxop"+i,["+","\u2212"]),v=inp("mxv"+i,""),s=sel("mxu"+i,set);if(u)s.value=u;op.setAttribute("aria-label","Add or subtract");v.setAttribute("aria-label","Amount");s.setAttribute("aria-label","Unit");r.append(op,v,s);rows.append(r)}
+/* ---------- conversions ---------- */
+// units listed smallest to largest
+const UNITS={"Area":{"sq ch":404.68564224,ac:4046.8564224,ha:10000,"sq mi":2589988.110336},
+"Distance":{ft:.3048,yd:.9144,m:1,ch:20.1168,km:1000,mi:1609.344,NM:1852},
+"Liquids (US)":{"fl oz":.0295735295625,qt:.946352946,L:1,gal:3.785411784},
+"Weight":{oz:.028349523125,lb:.45359237,kg:1,"short ton":907.18474},
+"Wind, Speed And Spread":{"ch/h":20.1168/3600,"km/h":1/3.6,mph:.44704,kt:1852/3600,"m/s":1}};
+const cv=card("conv","Conversions",["Result = amount \u00D7 (from unit \u00F7 to unit)","1 ch = 66 ft, 1 mi = 80 ch, 1 ac = 10 sq ch"],
+ group("Single Unit",field("Category",sel("cat",Object.keys(UNITS))),field("Amount",inp("cval",1)),field("From Unit",sel("cunit",[]))),result("convOut"));
+function units(){$("cunit").textContent="";Object.keys(UNITS[$("cat").value]).forEach(u=>$("cunit").add(new Option(u)));convert()}
+function convert(){const set=UNITS[$("cat").value],v=num("cval"),from=$("cunit").value;
+ say("convOut",v===null?["Enter an amount."]:Object.entries(set).filter(([u])=>u!==from).map(([u,f])=>`${fix(v*set[from]/f)} ${u}`))}
+$("cat").value="Distance";$("cat").onchange=units;$("cunit").onchange=$("cval").oninput=convert;
+const rows=el("div",{id:"mxrows"}),mx=group("Multiple Unit Calculator",field("Category",sel("mxcat",Object.keys(UNITS))),field("Answer In",sel("mxto",[])),rows,el("button",{type:"button",id:"mxadd",textContent:"Add Another"}));
+cv.append(mx,result("mxOut"));
+let mxn=0;
+function addRow(u){const i=++mxn,set=Object.keys(UNITS[$("mxcat").value]);const op=sel("mxop"+i,["+","\u2212"]),v=inp("mxv"+i),s=sel("mxu"+i,set);if(u)s.value=u;
+ op.setAttribute("aria-label","Add or subtract");v.setAttribute("aria-label","Amount");s.setAttribute("aria-label","Unit");rows.append(el("div",{className:"field mxrow"},op,v,s))}
 function mixReset(){const set=Object.keys(UNITS[$("mxcat").value]);rows.textContent="";$("mxto").textContent="";set.forEach(u=>$("mxto").add(new Option(u)));
  if($("mxcat").value==="Distance"){addRow("ch");addRow("mi");$("mxto").value="ch"}else{addRow(set[0]);addRow(set[1])}mix()}
 function mix(){const set=UNITS[$("mxcat").value];let t=0,any=false;rows.querySelectorAll(".mxrow").forEach(r=>{const [op,s]=r.querySelectorAll("select"),v=r.querySelector("input").value;if(v!==""){any=true;t+=(op.value==="+"?1:-1)*Number(v)*set[s.value]}});
- const to=$("mxto").value;say("mxOut",any?[`${fix(t/set[to])} ${to}`,...Object.keys(set).filter(u=>u!==to).map(u=>`${fix(t/set[u])} ${u}`)]:["Enter amounts. Example: 1 ch + 6 mi."])}
-addBtn.onclick=()=>{addRow();mix()};mx.addEventListener("input",mix);mx.addEventListener("change",e=>e.target.id==="mxcat"?mixReset():mix());
+ const to=$("mxto").value;say("mxOut",any?[`TOTAL: ${fix(t/set[to])} ${to}`,...Object.keys(set).filter(u=>u!==to).map(u=>`${fix(t/set[u])} ${u}`)]:["Enter amounts. Example: 1 ch + 6 mi."])}
+$("mxcat").value="Distance";$("mxadd").onclick=()=>{addRow();mix()};mx.addEventListener("input",mix);mx.addEventListener("change",e=>e.target.id==="mxcat"?mixReset():mix());
 
-// fuel presets and mix
-const tank=oz=>+(oz/128/0.75).toFixed(2);
-const PRE=[["My own burn rate","",""],["Mark 3 pump (maker: 1.3 gal/hr)",1.3,"Waterax"],["High pressure pump (IRPG: 1.2 gal/hr)",1.2,"IRPG"],["Mini-Striker pump (maker: 0.24 gal/hr)",.24,"Waterax"],["Honda EU2200i, full load (0.30)",.3,"Honda: 0.95 gal lasts 3.2 hr"],["Honda EU2200i, 1/4 load (0.12)",.12,"Honda: 0.95 gal lasts 8.1 hr"],
- ...[["MS 261",13.5],["MS 362",20.3],["MS 400",20.3],["MS 462",24.3],["MS 500i",26.5],["MS 661",28.7]].map(([m,oz])=>[`Stihl ${m} saw (estimate)`,tank(oz),`ESTIMATE: ${oz} fl oz tank used every 45 min. The 45 min is my assumption, not a published figure. Time your own saw.`])];
-const fc=$("c-fuel"),pre=group("Preset And Fuel Type",["Equipment Preset",sel("fpre",PRE.map(p=>p[0]))],["Fuel Type",sel("ftype",["Gasoline","Diesel","Mix 50:1","Mix 24:1"])]);
-fc.querySelector(".group").before(pre,el("div",{className:"formula",id:"fnote"}));
-$("kind").closest(".group").after(result("oilOut"));
-function fuelExtra(){const p=PRE[$("fpre").selectedIndex],t=$("ftype").value,o=[];
- say("fnote",[p[2]?"Source: "+p[2]:"Enter the rate from your manual or logs. No diesel engine or vehicle rate is preloaded."]);
- const r=t==="Mix 50:1"?50:t==="Mix 24:1"?24:0,g=num("need")>0&&num("burn")>0?num("need")*num("burn")*(num("units")||1)*(1+($("fter").value==="flat"?0:num("fpct")??0)/100):num("have");
- if(!r)o.push(`${t}: no mixing oil.`);else if(g>0)o.push(`Oil for ${fix(g)} gal at ${r}:1: ${fix(g*128/r)} fl oz`);else o.push("Enter fuel on hand or hours needed to get oil amount.");
- o.push("IRPG mix: high pressure pumps 24:1; two-stroke lightweight pumps and Stihl/Husqvarna saws 50:1.");
- if($("fpre").value.startsWith("Mark 3"))o.push("CONFLICT: Waterax lists 50:1 for the Mark 3, IRPG lists 24:1 for high pressure pumps. Confirm with your unit.");
- say("oilOut",o)}
-$("fpre").onchange=()=>{const p=PRE[$("fpre").selectedIndex];$("burn").value=p[1];const s=$("fpre").value;
- if(/saw/.test(s)){$("kind").value="Chainsaw";$("ftype").value="Mix 50:1"}else if(/Mark 3|High pressure/.test(s)){$("kind").value="Portable pump";$("ftype").value="Mix 24:1"}else if(/Mini/.test(s)){$("kind").value="Portable pump";$("ftype").value="Gasoline"}else if(/Honda/.test(s)){$("kind").value="Generator";$("ftype").value="Gasoline"}fuel();fuelExtra()};
-$("burn").addEventListener("input",()=>{$("fpre").selectedIndex=0});
-fc.addEventListener("input",fuelExtra);fc.addEventListener("change",fuelExtra);
+/* ---------- slope ---------- */
+const sl=card("slope","Slope",["Elevation change = elevation 2 \u2212 elevation 1","Slope % = elevation change \u00F7 horizontal distance \u00D7 100","Angle = arctan(elevation change \u00F7 horizontal distance)"],
+ group("Two Points",field("Elevation 1, Start (ft)",inp("e1")),field("Elevation 2, End (ft)",inp("e2")),field("Distance Between Them",inp("run")),field("Distance Unit",sel("rununit",[["1","ft"],["3.280839895","m"],["66","ch"],["5280","mi"]])),field("How Was It Measured?",sel("dkind",[["map","On A Map (Horizontal)"],["ground","Along The Ground"]]))),result("slopeOut"),
+ group("Degrees And Percent",field("Value",inp("angv")),field("This Value Is In",sel("angu",[["deg","Degrees"],["pct","Percent"]]))),result("angOut"));
+function slope(){const a=num("e1"),b=num("e2"),r=num("run"),v=num("angv");
+ if(a===null||b===null||r===null)say("slopeOut",["Enter both elevations and the distance."]);
+ else{const d=r*+$("rununit").value,rise=b-a,h=Math.abs(rise),ground=$("dkind").value==="ground";
+  if(d<=0)say("slopeOut",["Distance must be more than zero."]);
+  else if(ground&&h>=d)say("slopeOut",["Distance along the ground must be longer than the elevation change. Check your numbers."]);
+  else{const run=ground?Math.sqrt(d*d-h*h):d;say("slopeOut",[`SLOPE: ${fix(h/run*100)}% ${rise>0?"UPHILL":rise<0?"DOWNHILL":"(level)"}`,`Angle: ${fix(Math.atan(h/run)*180/Math.PI)}\u00B0`,`Elevation change: ${rise>0?"+":""}${fix(rise)} ft`,`Horizontal distance: ${fix(run)} ft (${fix(run/66)} ch)`,`Ground distance: ${fix(Math.hypot(h,run))} ft`])}}
+ if(v===null)say("angOut",["Enter a value to convert."]);
+ else if($("angu").value==="deg")say("angOut",[v<0||v>=90?"Degrees must be 0 to under 90.":`${fix(v)}\u00B0 = ${fix(Math.tan(v*Math.PI/180)*100)}% slope`]);
+ else say("angOut",[v<0?"Percent must be 0 or more.":`${fix(v)}% slope = ${fix(Math.atan(v/100)*180/Math.PI)}\u00B0`])}
+live(sl,slope);
 
-// portable pumps in the hose calculator
-[["Mark 3 portable pump",[[78,100],[65,150],[38,250]],""],["Mini-Striker portable pump",[[68,25],[42,50],[12,75]],""]].forEach(p=>{PUMPS.splice(PUMPS.length-1,0,p);$("pump").add(new Option(p[0]),$("pump").options[$("pump").options.length-1])});
+/* ---------- pumps and hoses ---------- */
+// IRPG rounded psi per 100 ft (fl); PMS 447 coefficient (c); gallons per 100 ft (fill). Smallest to largest.
+const HOSE={"\u00BE in":{fill:2},"1 in":{c:250,fl:{10:5,20:10,30:20},fill:4},"1\u00BD in":{c:35,fl:{20:1,30:5,60:15},fill:9},"2\u00BD in":{},"Other":{}};
+const NOZ=[["Adjustable 1 in","",20,100],["Adjustable 1\u00BD in","",60,100],["Forester 3/16 in Tip",.1875,7,50],["Forester 3/8 in Tip",.375,30,50],["My Nozzle","","",""]];
+// [name, [[gpm, psi]] low to high psi, tank gal]. Engines: PMS 200 minimums. Portable pumps: WATERAX 2021 guide.
+const PUMPS=[["Type 1 Engine",[[1000,150]],300],["Type 2 Engine",[[500,150]],300],["Type 3 Engine",[[150,250]],500],["Type 4 Engine",[[50,100]],750],["Type 5 Engine",[[50,100]],400],["Type 6 Engine",[[50,100]],150],["Type 7 Engine",[[10,100]],50],
+ ["WATERAX B2X",[[255,50],[155,100],[65,150]],""],["WATERAX BB-4",[[99,150],[80,250],[49,350]],""],["WATERAX MARK-3",[[78,100],[65,150],[38,250]],""],["WATERAX MINI-STRIKER",[[68,25],[42,50],[12,75]],""],["WATERAX STRIKER II",[[97,100],[79,150],[58,200]],""],["WATERAX STRIKER-3",[[87,100],[75,150],[38,250]],""],["WATERAX VERSAX-6",[[83,50],[63,75],[38,100]],""],["WATERAX VERSAX-9",[[92,50],[80,75],[64,100]],""],["My Pump",null,""]];
+const check=(id,label)=>el("div",{className:"opt"},el("label",{textContent:label,htmlFor:id}),el("input",{type:"checkbox",id,checked:true}));
+const terr=id=>sel(id,[["flat","Level"],["up","Uphill"],["down","Downhill"]]);
+const gNoz=group("Nozzle",field("Nozzle Type",sel("noz",NOZ.map(n=>n[0]))),field("Smooth Tip Size (in)",inp("tip")),field("Flow Per Nozzle (gpm)",inp("ngpm")),field("Nozzle Pressure (psi)",inp("npsi")),field("Nozzles Flowing",inp("ncount",1)),field("Nozzle Height Compared To Pump",terr("nter")),field("Height Difference (ft)",inp("nel")));
+const segs=el("div",{id:"segs"}),gHose=group("Hoses",segs,el("button",{type:"button",id:"addseg",textContent:"Add Another Hose Size"}));
+const gApp=group("Appliances",field("How Many (wyes, tees, valves)",inp("apps",0)),field("Loss Per Appliance (psi)",inp("appl",5)));
+const gPump=group("Pump Or Engine",field("Pump Or Engine Type",sel("pump",PUMPS.map(p=>p[0]))),field("Pump Flow (gpm)",inp("pgpm")),field("At Pressure (psi)",inp("ppsi")),field("Water Source",sel("src",[["draft","Drafting"],["tank","Tank"]])),field("Water Tank (gal)",inp("tank")),field("Suction Lift (ft)",inp("lift")),field("Site Elevation (ft)",inp("siteel")));
+const pick=el("details",{className:"group",id:"pick"},el("summary",{textContent:"Choose What To Include"}),check("inN","Nozzle"),check("inH","Hoses"),check("inP","Pump Or Engine"));
+const pc=card("pump","Pumps And Hoses",["Pump psi = nozzle psi + friction loss \u00B1 elevation + appliances","Friction loss = C \u00D7 (gpm \u00F7 100)\u00B2 \u00D7 (ft \u00F7 100); C: 1 in = 250, 1\u00BD in = 35","Smooth tip gpm = 30 \u00D7 (tip in)\u00B2 \u00D7 \u221Anozzle psi","Elevation: 0.5 psi per ft (uphill adds, downhill subtracts)","Sources: IRPG, PMS 447, PMS 200, WATERAX. Planning estimate. Verify with your pump chart."],pick,gNoz,gHose,gApp,gPump,result("pumpOut"));
+let segId=0;
+function addSeg(){const n=++segId,d=el("div",{className:"card seg"});const add=(label,c,k)=>{c.id=k+"-"+n;c.dataset.k=k;d.append(field(label,c))};
+ const size=sel("x",Object.keys(HOSE));add("Hose Size",size,"size");size.value="1\u00BD in";add("Length Of Each Hose (ft)",inp("x",100),"len");add("Quantity Of Hoses",inp("x",1),"qty");add("Flow In This Hose (gpm)",inp("x"),"gpm");add("My Friction Loss Per 100 ft, One Line (optional)",inp("x"),"own");add("Lay",sel("x",[["1","Single Line"],["2","Two Parallel Lines"]]),"par");add("Terrain For This Hose",terr("x"),"ter");add("Rise Or Drop Over This Hose (ft)",inp("x"),"el");
+ d.append(el("button",{type:"button",textContent:"Remove This Hose",onclick:()=>{d.remove();pumpCalc()}}));segs.append(d)}
+const sign={flat:0,up:1,down:-1};
+function pumpCalc(){$("appl").closest(".field").hidden=!(num("apps")>0);const N=$("inN").checked,H=$("inH").checked,P=$("inP").checked,draft=$("src").value==="draft",mine=$("pump").value==="My Pump";
+ gNoz.hidden=!N;gHose.hidden=!H;gApp.hidden=!(N||H);gPump.hidden=!P;
+ show("nter",!H);show("nel",!H&&$("nter").value!=="flat");show("pgpm",mine);show("ppsi",mine);show("tank",!draft);show("lift",draft);show("siteel",draft);
+ segs.querySelectorAll(".seg").forEach(s=>{s.querySelector("[data-k=el]").closest(".field").hidden=s.querySelector("[data-k=ter]").value==="flat";s.querySelector("[data-k=gpm]").previousSibling.textContent=N?"Flow In This Hose (gpm, blank = all nozzles)":"Flow In This Hose (gpm)"});
+ const out=t=>say("pumpOut",[t]),p=PUMPS.find(x=>x[0]===$("pump").value),pts=p[1]||[[num("pgpm"),num("ppsi")]];
+ if(!N&&!H&&!P)return out("Choose at least one item to include.");
+ let total=null,np=0;
+ if(N){const g=num("ngpm"),cnt=num("ncount");np=num("npsi");if(!(g>0)||np===null||np<0||!(cnt>=1))return out("Enter nozzle flow, pressure and count.");total=g*cnt}
+ let fl=0,fill=0,net=0,feet=0,unknown=false;const notes=[],list=H?[...segs.querySelectorAll(".seg")]:[];
+ if(H&&!list.length)return out("Add a hose, or turn Hoses off.");
+ for(const [i,s] of list.entries()){const v=k=>s.querySelector(`[data-k=${k}]`).value,size=v("size"),h=HOSE[size],len=Number(v("len")),qty=Number(v("qty")),q=v("gpm")===""?total:Number(v("gpm")),n=+v("par"),ter=v("ter");
+  if(!(len>0)||!(qty>0)||!(q>0))return out(`Hose ${i+1}: enter a length, quantity and flow above zero.`);
+  const L=len*qty;let per,from;
+  if(v("own")!==""){per=Number(v("own"));from="your figure";if(!(per>=0))return out(`Hose ${i+1}: friction loss can't be negative.`)}
+  else if(h.fl&&h.fl[q]!==undefined){per=h.fl[q];from="IRPG"}else if(h.c){per=h.c*(q/100)**2;from="PMS 447"}
+  else return out(`Hose ${i+1}: no NWCG figure loaded for ${size} hose. Enter your friction loss per 100 ft.`);
+  if(ter!=="flat"){if(v("el")===""||!(Number(v("el"))>=0))return out(`Hose ${i+1}: enter the rise or drop in ft, as a positive number.`);net+=sign[ter]*Number(v("el"))}
+  const loss=per/(n*n)*L/100;fl+=loss;feet+=L;notes.push(`Hose ${i+1}: ${fix(L)} ft of ${size}, ${fix(q)} gpm, ${fix(loss)} psi friction (${from})`);
+  if(total===null)total=q;else if(!N)total=Math.max(total,q);
+  if(h.fill)fill+=h.fill*L/100*n;else unknown=true}
+ if(!H&&N&&$("nter").value!=="flat"){const e=num("nel");if(!(e>=0))return out("Enter the height difference in ft, as a positive number.");net=sign[$("nter").value]*e}
+ const res=[];let pdp=null;
+ if(N||H){const ap=num("apps")??0,al=num("appl")??0;if(ap<0||al<0)return out("Appliances can't be negative.");
+  const head=net*.5,app=ap*al,raw=np+fl+head+app;pdp=Math.max(0,Math.ceil(raw-1e-9));
+  res.push(N?`PUMP PRESSURE: ${pdp} psi`:`PRESSURE LOST: ${pdp} psi (add your nozzle pressure)`,N?`TOTAL FLOW: ${fix(total)} gpm`:`Flow: ${fix(total)} gpm`,
+   `${N?fix(np)+" nozzle + ":""}${fix(fl)} friction ${head<0?"\u2212":"+"} ${fix(Math.abs(head))} elevation + ${fix(app)} appliances`,...notes);
+  if(raw<0)res.push("WARNING: gravity gives more pressure than needed. Pressure at the nozzle will be higher.")}
+ if(H&&fill)res.push(`Water to fill hoses: ${fix(fill)} gal`+(unknown?" (some sizes not counted)":""));
+ if(P){
+  if(pts[0][0]>0&&pts[0][1]>0){const top=pts[pts.length-1];
+   if(pdp===null)res.push(`${$("pump").value} RATINGS:`,...pts.map(([g,s])=>`${g} gpm at ${s} psi`));
+   else{const hit=pts.find(([,s])=>s>=pdp);
+    if(!hit)res.push(`WARNING: ${pdp} psi is above the highest listed rating (${top[0]} gpm at ${top[1]} psi).`);
+    else if(total>hit[0])res.push(`WARNING: ${fix(total)} gpm is more than the ${hit[0]} gpm listed at ${hit[1]} psi.`);
+    else res.push(`PUMP OK: within ${hit[0]} gpm listed at ${hit[1]} psi.`)}}
+  else res.push("Enter your pump's flow and pressure.");
+  if(!draft){const tank=num("tank");if(tank>0){if(total>0){const left=tank-fill;res.push(left>0?`Tank lasts about ${fix(Math.floor(left/total*10)/10)} min${fill?" after filling hoses":""}, no resupply.`:"WARNING: the hoses hold as much as the tank or more.")}else res.push(`Tank: ${fmt(tank)} gal. Add a nozzle or hose to see how long it lasts.`)}}
+  else{const lift=num("lift"),alt=num("siteel"),max=22-Math.max(0,alt??0)/1000;res.push(`Draft limit (IRPG): about ${fix(max)} ft`+(alt===null?" at sea level. Enter site elevation.":""));if(lift!==null)res.push(lift>max?"WARNING: your suction lift is past the draft limit.":"Your suction lift is within the draft limit.")}}
+ say("pumpOut",res)}
+function setNoz(){const n=NOZ[$("noz").selectedIndex];$("tip").value=n[1];$("ngpm").value=n[2];$("npsi").value=n[3]}
+function tipFlow(){const d=num("tip"),p=num("npsi");if(d>0&&p!==null&&p>=0)$("ngpm").value=(30*d*d*Math.sqrt(p)).toFixed(1)}
+function setPump(){const p=PUMPS.find(x=>x[0]===$("pump").value);$("tank").value=p[2];$("src").value=p[2]===""&&p[0]!=="My Pump"?"draft":"tank";$("pgpm").value=$("ppsi").value=""}
+$("noz").onchange=()=>{setNoz();pumpCalc()};$("pump").onchange=()=>{setPump();pumpCalc()};$("addseg").onclick=()=>{addSeg();pumpCalc()};
+$("tip").oninput=()=>{$("noz").selectedIndex=NOZ.length-1;tipFlow()};$("npsi").oninput=()=>{if($("tip").value)tipFlow()};$("ngpm").oninput=()=>{$("tip").value="";$("noz").selectedIndex=NOZ.length-1};
+live(pc,pumpCalc);
 
-// pocket reference
-card("ref","Pocket Reference","",
- ref("Weights (lb)",WT.map(([n,w])=>`${n}: ${w}`)),
- ref("Engine Typing (tank gal / gpm @ psi / crew)",["Type 1: 300 / 1,000 @ 150 / 4","Type 2: 300 / 500 @ 150 / 3","Type 3: 500 / 150 @ 250 / 3","Type 4: 750 / 50 @ 100 / 2","Type 5: 400 / 50 @ 100 / 2","Type 6: 150 / 50 @ 100 / 2","Type 7: 50 / 10 @ 100 / 2"]),
- ref("Engine Hose Carried (ft)",["Type 1: 1,200 of 2\u00BD in, 500 of 1\u00BD in","Type 2: 1,000 of 2\u00BD in, 500 of 1\u00BD in","Type 3: 1,000 of 1\u00BD in, 500 of 1 in","Types 4-6: 300 of 1\u00BD in, 300 of 1 in","Type 7: 200 of 1 in"]),
- ref("Water Tenders (tank gal / gpm @ psi / crew)",["S1: 4,000 / 300 @ 50 / 1, refill 30 min max","S2: 2,500 / 200 @ 50 / 1, refill 20 min max","S3: 1,000 / 200 @ 50 / 1, refill 15 min max","T1: 2,000 / 250 @ 150 / 2","T2: 1,000 / 250 @ 150 / 2"]),
- ref("Water Delivery",["Forester 3/16 in: 7 gpm; 3/8 in: 30 gpm (both at 50 psi)","Adjustable 1 in: 20 gpm; 1\u00BD in: 60 gpm (both at 100 psi)","1 in hose psi/100 ft: 10 gpm 5, 20 gpm 10, 30 gpm 20","1\u00BD in hose psi/100 ft: 20 gpm 1, 30 gpm 5, 60 gpm 15","Head: 1 psi per 2 ft","Fill per 100 ft: \u00BE in 2 gal, 1 in 4 gal, 1\u00BD in 9 gal","Draft: 22 ft at sea level, 14 ft at 8,000 ft","Parallel lay: \u00BC the friction loss"]),
- ref("High Pressure Pump",["Max 360-380 psi; 60 lb max; about 1.2 gal/hr","Minimum: 78 gpm @ 100, 65 @ 150, 32 @ 250, 18 @ 300"]),
- ref("Dozers (net HP / min base weight)",["Type 1: over 240 / 60,000 lb","Type 2: 150-250 / 35,000 lb","Type 3: 99-165 / 20,000 lb","Type 4: 50-110 / 10,000 lb","Stay 100 ft in front, 50 ft behind; in timber 2\u00BD \u00D7 canopy height"]),
- ref("Fire Size Class (ac)",["A: up to \u00BC","B: \u00BC to 10","C: 10 to 99","D: 100 to 299","E: 300 to 999","F: 1,000 to 4,999","G: 5,000+"]),
- ref("Average Perimeter (ac = ch)",["1=17, 2=24, 3=29, 4=34, 5=38","7=45, 10=53, 15=65, 20=75, 25=85","30=90, 40=105, 50=120, 75=150, 100=170","150=200, 200=240, 300=300, 400=350, 500=375","600=425, 700=450, 800=475, 900=500, 1,000=525"]),
- ref("Winds (mph)",["Thunderstorm outflow: 25-35, can top 60","Frontal: 20-30, can top 50","Foehn: 20-60, can top 90","Low-level jet: 25-45","Whirlwind: 50+","Glacier: 30-50","Upslope 3-8; upvalley 10-15; downslope 2-5; downvalley 5-10","Sea breeze 10-20; land breeze 3-10"]));
+/* ---------- fuel ---------- */
+const saw=(m,oz)=>[`Saw, Stihl ${m} (Est.)`,+(oz/128/.75).toFixed(2),"50",`ESTIMATE: ${oz} fl oz tank used every 45 min. The 45 min is my assumption. Time your own saw and change the rate. Mix 50:1 (IRPG).`];
+// [name, gal/hr, mix ratio ("0" = no oil), note]
+const FUEL=[
+ ["Generator, Honda EU2200i, 1/4 Load",.12,"0","Honda: 0.95 gal lasts 8.1 hr. Straight gasoline."],["Generator, Honda EU2200i, Full Load",.3,"0","Honda: 0.95 gal lasts 3.2 hr. Straight gasoline."],
+ ["Pump, WATERAX MARK-3",1.3,"24","WATERAX: 1.3 gal/hr. Mix CONFLICT: IRPG says 24:1 for high pressure pumps, WATERAX says 50:1. Confirm with your unit."],["Pump, WATERAX MINI-STRIKER",.24,"0","WATERAX: 0.24 gal/hr. 4-stroke, straight gasoline."],
+ saw("MS 261",13.5),saw("MS 362",20.3),saw("MS 400",20.3),saw("MS 462",24.3),saw("MS 500i",26.5),saw("MS 661",28.7),
+ ["My Own Equipment","","0","Enter the burn rate from your manual or logs, and pick the fuel."]];
+const fc=card("fuel","Fuel Run Time",["Total burn = burn rate \u00D7 how many","Time = fuel on hand \u00F7 total burn","Fuel needed = hours \u00D7 total burn","Fuel type only changes the mixing oil."],
+ group("1. What Are You Running?",field("Equipment",sel("fpre",FUEL.map(f=>f[0]))),field("Burn Rate, Each (gal/hr)",inp("burn")),field("How Many",inp("units",1)),field("Fuel",sel("ftype",[["0","Straight Gasoline Or Diesel, No Oil"],["24","Gas And Oil Mix 24:1"],["40","Gas And Oil Mix 40:1"],["50","Gas And Oil Mix 50:1"]]))),el("div",{className:"formula",id:"fnote"}),
+ group("2. What Do You Need To Know?",field("Question",sel("fq",[["time","How Long Will My Fuel Last?"],["gal","How Much Fuel Do I Need?"]])),field("Fuel On Hand (gal)",inp("have")),field("Hours Of Work",inp("need"))),result("fuelOut"));
+function fuel(){const b=num("burn"),n=num("units"),q=$("fq").value,r=+$("ftype").value;show("have",q==="time");show("need",q==="gal");
+ say("fnote",[FUEL[$("fpre").selectedIndex][3]]);
+ if(!(b>0)||!(n>=1))return say("fuelOut",["Enter a burn rate and how many."]);
+ const total=b*n,o=[];let gal=null;
+ if(q==="time"){const h=num("have");if(h===null||h<0)o.push("Enter the fuel you have.");else{gal=h;const m=Math.floor(h/total*60+1e-9);o.push(`RUN TIME: ${Math.floor(m/60)} hr ${m%60} min`)}}
+ else{const t=num("need");if(t===null||t<0)o.push("Enter the hours of work.");else{gal=Math.ceil(t*total*100-1e-9)/100;o.push(`FUEL NEEDED: ${fix(gal)} gal`)}}
+ o.push(`Burn rate: ${fix(total)} gal/hr total (${fix(n)} running).`);
+ if(r&&gal!==null)o.push(`Mixing oil for ${fix(gal)} gal at ${r}:1: ${fix(gal*128/r)} fl oz`);
+ o.push("No reserve included.");say("fuelOut",o)}
+$("fpre").onchange=()=>{const f=FUEL[$("fpre").selectedIndex];$("burn").value=f[1];$("ftype").value=f[2];fuel()};
+live(fc,fuel);
 
-[["safety","Safety Zone"],["spot","Helispot"],["sling","Sling Loads"],["air","Aircraft"],["ref","Pocket Reference"]].forEach(([k,t])=>nav.append(el("button",{type:"button",textContent:t,onclick:()=>{}})),0);
-[...nav.children].slice(4).forEach((b,i)=>b.dataset.calc=["safety","spot","sling","air","ref"][i]);
-const KEYS=["pump","slope","conv","fuel","safety","spot","sling","air","ref"];
-nav.querySelectorAll("[data-calc]").forEach(b=>b.onclick=()=>KEYS.forEach(k=>$("c-"+k).hidden=k!==b.dataset.calc));
-boxFields();mixReset();safety();air();conditions();fuelExtra();
+/* ---------- safety zone ---------- */
+// Butler slope-wind factor, Table 1: [wind][burn] -> [flat, low, moderate, steep]
+const DELTA=[[[.8,1,1,2],[1,1,1.5,2],[1,1.5,1.5,3]],[[1.5,2,3,4],[2,2,4,6],[2,2.5,5,6]],[[2.5,3,4,6],[3,3,5,7],[3,4,5,10]]];
+const sz=card("safety","Safety Zone",null,group("Method",field("Which Method?",sel("szm",[["irpg","IRPG: Flame Height, Calm, Flat"],["ws","Wind And Slope (Research)"]]))),el("div",{className:"formula",id:"szNote"}),
+ group("Your Numbers",field("Max Flame Height (ft)",inp("szf")),field("Vegetation Height (ft)",inp("szv")),field("Wind Speed (mph)",inp("szw")),field("Slope (%)",inp("szs")),field("Burning Conditions",sel("szb",[["0","Low"],["1","Moderate"],["2","Extreme"]]))),result("szOut"),
+ ref("IRPG Table (3-Person Engine Crew)",["10 ft flame: 40 ft, 1/10 ac","20 ft flame: 80 ft, 1/2 ac","50 ft flame: 200 ft, 3 ac","100 ft flame: 400 ft, 12 ac","200 ft flame: 800 ft, 46 ac"]));
+function safety(){const ws=$("szm").value==="ws";show("szf",!ws);["szv","szw","szs","szb"].forEach(i=>show(i,ws));
+ say("szNote",ws?["Separation distance = 8 \u00D7 vegetation height \u00D7 slope-wind factor","Research by B. Butler (USFS). The factors are still being studied and are not in the IRPG table.","The app never uses a factor under 1."]:["Separation distance = 4 \u00D7 max flame height (IRPG)","Flat ground, no wind, radiant heat only.","For wind or slope, change the method above."]);
+ let d,extra=[];
+ if(!ws){const f=num("szf");if(!(f>0))return say("szOut",["Enter flame height."]);d=4*f;extra=["Wind over 10 mph or slope over 20%: IRPG says this may need to be more than double."]}
+ else{const v=num("szv"),w=num("szw"),s=num("szs");if(!(v>0)||w===null||w<0||s===null||s<0)return say("szOut",["Enter vegetation height, wind speed and slope (0 if flat or calm)."]);
+  const ms=w*.44704,wi=ms<=4.5?0:ms<=8.9?1:2,si=s<=7.5?0:s<=22.5?1:s<=40?2:3,f=Math.max(1,DELTA[wi][+$("szb").value][si]);d=8*v*f;
+  extra=[`Slope-wind factor: ${f} (${["light","moderate","high"][wi]} wind, ${["flat","low","moderate","steep"][si]} slope)`]}
+ const ac=Math.PI*d*d/43560;say("szOut",[`SEPARATION DISTANCE: ${fmt(Math.ceil(d))} ft`,`Clear circle: ${fmt(Math.ceil(2*d))} ft across`,`Area: ${ac<10?ac.toFixed(1):fmt(Math.round(ac))} ac`,...extra])}
+live(sz,safety);
+
+/* ---------- helispot ---------- */
+const HELI={"Type 1":{pad:30,circ:110,sep:185,gap:75,load:5000,seat:"15+",water:700},"Type 2":{pad:20,circ:90,sep:140,gap:50,load:2500,seat:"9-14",water:300},"Type 3":{pad:15,circ:75,sep:110,gap:35,load:1200,seat:"4-8",water:100}};
+const hs=card("spot","Helispot",["IRPG and PMS 510","Safety circle at least 1.5 \u00D7 rotor diameter","Pad slope no more than 11% (6\u00B0)","Nothing over 18 in high in the area"],
+ group("Helicopter You Are Getting",field("Helicopter Type",sel("hstype",Object.keys(HELI)))),result("hsOut"),
+ group("Or Check The Spot You Cleared",field("Safety Circle (ft across)",inp("hsc")),field("Touchdown Pad (ft, shortest side)",inp("hsp")),field("Pad Slope (%)",inp("hss"))),result("fitOut"),
+ ref("Approach And Departure",["Path about 300 ft long, sloping down and away","Width: at least the safety circle diameter; 20\u00B0 spread is safer","Obstacle limit from circle edge: 10 ft high at 80 ft, 20 ft at 160 ft, 30 ft at 240 ft, 40 ft at 320 ft"]),
+ ref("Helispot Checks",["40 BC fire extinguisher (20 lb)","No smoking within 50 ft of aircraft","Remove loose debris and control dust"]));
+function heli(){const h=HELI[$("hstype").value],d=density(),o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,`Pad to pad: ${h.sep} ft`,`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${fmt(h.load)} lb (at 59\u00B0F, sea level)`,`Passenger seats: ${h.seat}`,`Water or retardant: ${h.water} gal`];
+ if(d>0)o.push(`Density altitude about ${fmt(d)} ft: expect less lift.`);say("hsOut",o);
+ const c=num("hsc"),p=num("hsp"),s=num("hss");if(c===null||p===null)return say("fitOut",["Enter your circle and pad size."]);
+ if(s!==null&&s>11)return say("fitOut",["DOES NOT MEET: pad slope is over 11%."]);
+ const fit=Object.entries(HELI).filter(([,v])=>c>=v.circ&&p>=v.pad).map(([k])=>k);
+ say("fitOut",[fit.length?`MEETS MINIMUMS FOR: ${fit.join(", ")}`:"DOES NOT MEET any type. Type 3 needs a 75 ft circle and a 15 \u00D7 15 ft pad.",s===null?"Slope NOT checked. Enter it.":"Slope OK.","Also check obstacles and the approach path."])}
+live(hs,heli);
+
+/* ---------- sling loads ---------- */
+const WT=[["A-Frame / Stokes With Backboard",40],["Backpack Pump, Full",45],["Cargo Hook",35],["Cargo Net 12\u00D712 ft",20],["Cargo Net 20\u00D720 ft",45],["Cargo Net, Military 5,000 lb",58],["Cargo Net, Military 10,000 lb",96],["Canteen, 1 gal",10],["Chainsaw",25],["Cubee Water, 5 gal",45],["Dolmar, Full",15],["Drip Torch, Full",15],["Fish Net",5],["Fusees, 1 Case",36],["Hand Tool",8],["Hose 1 in, 100 ft",11],["Hose 1\u00BD in, 100 ft",23],["Hose \u00BE in, 1,000 ft Case",30],["Jerry Can Fuel, 5 gal",45],["Lead Line, 12 ft",10],["Long Line, 50 ft",30],["MARK-3 Pump With Kit",150],["MRE, 1 Case",25],["Suction Hose, 8 ft",10],["Swivel",5],["Trauma Bag",35]];
+WT[0][0]="Stokes With Backboard";WT.sort((a,b)=>a[0].localeCompare(b[0],"en",{numeric:true}));
+// [name, lb, basis]
+const LIFT=[["CH-47 (Center Hook)",26000,"military hook rating"],["CH-53E",32000,"center hook, Army air assault handbook"],["CH-53K",36000,"center hook rating"],["MV-22B (Single Hook)",10000,"hook rating"],["Type 1 Helicopter",5000,"payload at 59\u00B0F, sea level"],["Type 2 Helicopter",2500,"payload at 59\u00B0F, sea level"],["Type 3 Helicopter",1200,"payload at 59\u00B0F, sea level"],["UH-1Y",5000,"hook rating"],["UH-60A",8000,"hook rating"],["UH-60L",9000,"hook rating"]];
+const added=el("div",{id:"loadList"});let load=[];
+const ll=card("sling","Sling Loads",["Total = weight of each item \u00D7 quantity","Planning total only. The manifest and the pilot's load calculation govern."],
+ group("Add Items",field("Item",sel("litem",[...WT.map(([n,w],i)=>[String(i),`${n} (${w} lb)`]),["other","Other (Name Your Own)"]])),field("Item Name",txt("oname")),field("Weight Each (lb)",inp("owt")),field("Quantity",inp("lqty",1)),el("button",{type:"button",id:"ladd",textContent:"Add To Load"}),el("div",{id:"lmsg",className:"warn"})),
+ group("Your Load",added),group("Limits",field("Helicopter",sel("sltype",LIFT.map(l=>l[0]))),field("Net, Line Or Swivel Rating (lb)",sel("slrate",[["300","300 (Synthetic Net)"],["3000","3,000"],["5000","5,000 (Military Net)"],["6000","6,000"],["10000","10,000 (Military Net Or 10K Set)"],["25000","25,000 (25K Set)"]]))),result("slOut"));
+function drawLoad(){added.textContent="";if(!load.length)added.append(el("div",{className:"formula",textContent:"Nothing added yet."}));
+ load.forEach((x,i)=>added.append(el("div",{className:"row"},el("div",{textContent:`${x.q} \u00D7 ${x.n}: ${fix(x.q*x.w)} lb`}),el("button",{type:"button",textContent:"Remove",onclick:()=>{load.splice(i,1);drawLoad();payload()}}))))}
+function payload(){const other=$("litem").value==="other";show("oname",other);show("owt",other);
+ const t=load.reduce((a,x)=>a+x.q*x.w,0),l=LIFT.find(x=>x[0]===$("sltype").value),rate=+$("slrate").value,o=[`TOTAL LOAD: ${fix(t)} lb`,`${l[0]}: ${fmt(l[1])} lb (${l[2]})`,`Gear rating: ${fmt(rate)} lb`];
+ if(t>l[1])o.push(`WARNING: ${fix(t-l[1])} lb over the helicopter figure.`);if(t>rate)o.push(`WARNING: ${fix(t-rate)} lb over the gear rating.`);
+ if(t&&t<=l[1]&&t<=rate)o.push("Under both listed limits.");if(density()>0)o.push("High density altitude lowers real lift.");say("slOut",o)}
+$("ladd").onclick=()=>{const v=$("litem").value,q=num("lqty"),other=v==="other",n=other?$("oname").value.trim():WT[+v][0],w=other?num("owt"):WT[+v][1];
+ if(!n||!(w>0)||!(q>0)){$("lmsg").textContent="Enter a name, weight and quantity above zero.";return}
+ $("lmsg").textContent="";const same=load.find(x=>x.n===n&&x.w===w);if(same)same.q+=q;else load.push({n,w,q});$("oname").value=$("owt").value="";$("lqty").value=1;drawLoad();payload()};
+$("sltype").value="Type 2 Helicopter";$("slrate").value="3000";live(ll,payload);
+
+/* ---------- aircraft ---------- */
+// [name, max fuel gal or "", burn gal/hr (USFS 2018-2021 flight rate chart) or "", extra]
+const AC=[["Airbus AS350 B3 (A-Star)",142.7,50],["Airbus EC130 B4","",53],["Bell 205A-1++","",90],["Bell 206B-III",91,27],["Bell 206L-4",110.7,38],["Bell 210","",90],["Bell 212 / 212HP",217,100],["Bell 214B","",160],["Bell 407",127.8,44],["Bell 412",330,110],
+ ["Boeing CH-47 Chinook",1050,405,"Military. 33 troops. Hook 26,000 lb.","Army air assault handbook planning figure: 2 hr 30 min of flight (no extra reserve taken out)."],["Bell UH-1Y Venom",380,"","Military. 10 troops. Hook 5,000 lb.","Army air assault handbook planning figure: 2 hr 30 min of flight (no extra reserve taken out)."],["Bell Boeing MV-22B Osprey",1721,"","Military. 24 troops. Hook 10,000 lb single, 12,500 lb dual."],["Sikorsky CH-53E Super Stallion",2277,"","Military. 38 troops. Hook 32,000 lb.","Army air assault handbook: 5.1 hr maximum, unrefueled. Depends on fuel tanks fitted."],["Sikorsky CH-53K King Stallion",2286,"","Military. 30 troops. External 36,000 lb."],["Sikorsky UH-60 Black Hawk",360,160,"Military. 11 troops. Hook 9,000 lb (UH-60L).","Army air assault handbook planning figure: 2 hr 30 min of flight (no extra reserve taken out)."],
+ ["Airbus AS350 B2","",48],["Airbus EC135","",64],["Airbus EC145","",80],["Bell 204 Super B","",90],["Bell 214ST","",133],["Boeing CH-46 / BV-107","",180],["MD 900 Explorer","",69],["MBB BK117","",77],["Sikorsky S-70 Firehawk","",160],["Sikorsky S-92","",178],["Kaman K-1200 K-MAX","",86],["Leonardo AW139","",129],["MD 500D/E","",28],["MD 530F","",34],["Sikorsky S-61 / H-3","",170],["Sikorsky S-64E Air Crane","",506],["Sikorsky S-64F Air Crane","",522]].sort((a,b)=>a[0].localeCompare(b[0],"en",{numeric:true}));
+const TANK=[["BAe-146",3000,340],["Boeing 737",4000,430],["C-130",4000,300],["C-130 MAFFS",3000,300],["DC-10 (VLAT)",9400,380],["MD-87",3000,320],["Q400",2640,365],["RJ85",3000,340]];
+const av=card("air","Aircraft",["Flight time = fuel on board \u00F7 burn rate \u2212 reserve","Transit time = distance \u00F7 speed","Fuel fills in at MAX capacity. Change it to what the pilot reports."],
+ group("Helicopter",field("Model",sel("avm",AC.map(a=>a[0]))),field("Fuel On Board (gal)",inp("avf")),field("Burn Rate (gal/hr)",inp("avb")),field("Reserve To Keep (min)",inp("avr",20))),result("avOut"),
+ group("Airtanker",field("Model",sel("atm",TANK.map(a=>a[0]))),field("Distance To Fire (NM)",inp("atd"))),result("atOut"),
+ ref("Airtanker Classes (gal)",["VLAT: over 6,000 (DC-10)","Type 1: 3,000-5,999 (737, BAe-146, C-130, MD-87, RJ85)","Type 2: 1,800-2,999 (CV-580, P-3, Q400)","Type 3: 800-1,799 (AT-802F, S-2T)","Type 4: up to 799 (M18T, Thrush)"]),
+ ref("Minimum Drop Height",["SEAT: 60 ft above vegetation (90 ft optimum)","Water scooper (CL 215/415): 150 ft","LAT: 150 ft","VLAT: 200 ft"]));
+function air(){const a=AC.find(x=>x[0]===$("avm").value),f=num("avf"),b=num("avb"),r=num("avr")??0,o=[];
+ if(a[3])o.push(a[3]);
+ if(a[1]==="")o.push("No verified max fuel for this model. Ask the pilot.");
+ if(a[4])o.push(a[4]);
+ if(a[2]===""&&!(b>0))o.push("No Forest Service burn rate for this model. Ask the pilot.");
+ if(f>0&&b>0){const m=Math.floor(f/b*60-r);o.unshift(m>0?`FLIGHT TIME: ${Math.floor(m/60)} hr ${m%60} min (keeps ${fix(r)} min reserve)`:"NO FLIGHT TIME left after reserve.");if(a[1]!==""&&f>a[1])o.push(`WARNING: more than the ${fmt(a[1])} gal listed capacity.`)}
+ else if(!a[4])o.unshift("Enter the burn rate and fuel on board for flight time.");
+ if(density()>0)o.push(`Density altitude about ${fmt(density())} ft: expect less lift.`);say("avOut",o);
+ const t=TANK.find(x=>x[0]===$("atm").value),d=num("atd"),q=[`Retardant: ${fmt(t[1])} gal`,`Cruise on fire response: about ${t[2]} kt`];
+ if(d>0)q.unshift(`ONE-WAY TRANSIT: about ${Math.round(d/t[2]*60)} min (cruise only)`);say("atOut",q)}
+function setAir(){const a=AC.find(x=>x[0]===$("avm").value);$("avf").value=a[1];$("avb").value=a[2];air()}
+$("avm").onchange=setAir;live(av,air);
+
+/* ---------- pocket reference: sections A to Z ---------- */
+const REF=[
+["Dozers (Net HP / Min Base Weight)",["Type 1: over 240 / 60,000 lb","Type 2: 150-250 / 35,000 lb","Type 3: 99-165 / 20,000 lb","Type 4: 50-110 / 10,000 lb","Stay 100 ft in front, 50 ft behind; in timber 2\u00BD \u00D7 canopy height"]],
+["Engine Hose Carried (ft)",["Type 1: 1,200 of 2\u00BD in, 500 of 1\u00BD in","Type 2: 1,000 of 2\u00BD in, 500 of 1\u00BD in","Type 3: 1,000 of 1\u00BD in, 500 of 1 in","Type 4: 300 of 1\u00BD in, 300 of 1 in","Type 5: 300 of 1\u00BD in, 300 of 1 in","Type 6: 300 of 1\u00BD in, 300 of 1 in","Type 7: 200 of 1 in"]],
+["Engine Typing (Tank gal / gpm @ psi / Crew)",["Type 1: 300 / 1,000 @ 150 / 4","Type 2: 300 / 500 @ 150 / 3","Type 3: 500 / 150 @ 250 / 3","Type 4: 750 / 50 @ 100 / 2","Type 5: 400 / 50 @ 100 / 2","Type 6: 150 / 50 @ 100 / 2","Type 7: 50 / 10 @ 100 / 2"]],
+["Fire Environment Triggers",["Critical burn period: 1400-1700","Steep slope: over 45%","Structure triage: debris within 30 ft is a challenge; keep 100 gal in reserve","Tight crown spacing: under 20 ft","Wind over 10 mph is a weather indicator"]],
+["Fire Size Class (ac)",["A: up to \u00BC","B: \u00BC to 10","C: 10 to 99","D: 100 to 299","E: 300 to 999","F: 1,000 to 4,999","G: 5,000+"]],
+["Flame Length And Tactics",["Under 1 ft (0-2 ch/h): very low; handline holds","1-4 ft (2-5 ch/h): low; hand tools at head or flanks","4-8 ft (6-20 ch/h): moderate; too intense for hand tools","8-11 ft (20-50 ch/h): high; torching and spotting; head attack ineffective","11-25 ft (50-150 ch/h): very high; active crown fire","Over 25 ft (over 150 ch/h): extreme; consider escape"]],
+["Hazard Distances",["Aircraft: no smoking within 50 ft","Lightning: wait 30 min after storm activity; near isolated trees stay 2 \u00D7 tree height away","Oil and gas: park at least 20 ft from facilities","Power lines: no direct attack within 100 ft of transmission lines; stay 35 ft from towers","Suspected unexploded ordnance: at least 1,000 ft from burning areas"]],
+["HazMat Isolation",["150 ft: minor (under 1 drum or bag)","300 ft: residential or light commercial","500 ft: major (over 1 drum)","1,000 ft: open areas","2,500 ft: BLEVE potential; stage upwind"]],
+["High Pressure Pump Standard (IRPG)",["Fuel about 1.2 gal/hr","Max 360-380 psi; 60 lb max","Minimum: 78 gpm @ 100, 65 @ 150, 32 @ 250, 18 @ 300"]],
+["Long Line Operations (PMS 510)",["PILOT AND AIRCRAFT","Pilot approved for external loads; vertical reference for longline","Not carded for vertical reference: load bottom no more than 50 ft below cargo hook (leadline)","Only the pilot aboard, with limited exceptions","PEOPLE","Trained people at every load and unload site","Remote hook: 2 recommended; 1 allowed with positive air-to-ground radio","Parking tender wears non-flammable high-visibility vest","BEFORE FLYING","Brief pilot, parking tender and hookup person: hand signals and emergency procedures","One person talks to the pilot","Pilot checks hook release, mechanical then electrical","EQUIPMENT","Swivel on every load","Longline sections 50 ft or longer; bucket longline at least 50 ft","Lead lines and swivels rated 3,000 or 6,000 lb; no unstamped swivels","HOOKUP","Let the remote hook touch the ground before handling (static)","Set remote hook beside the load; take hook to swivel","No one directly under the helicopter","Never stand under a load or between a load and a fixed object","Do not re-rig a load under tension","Obstacle within \u00BD rotor diameter of the rotor circle: consider a longer line","NOT ALLOWED","Nets with tarps inside; single choker vertical or basket","Do not pressure a pilot to fly a load"]],
+["Paracargo",["Drop site about 1 ac","Camps at least 600 ft from target"]],
+["Perimeter By Fire Size (ac = ch)",["1 = 17","2 = 24","3 = 29","4 = 34","5 = 38","7 = 45","10 = 53","15 = 65","20 = 75","25 = 85","30 = 90","40 = 105","50 = 120","75 = 150","100 = 170","150 = 200","200 = 240","300 = 300","400 = 350","500 = 375","600 = 425","700 = 450","800 = 475","900 = 500","1,000 = 525"]],
+["Sling Load Operations (Military, MCRP 4-11.3E)",["AIRCRAFT CARGO HOOK (lb)","CH-47: center 26,000; forward or aft 17,000; dual 25,000","CH-53E: aircraft max 32,000 per this manual","UH-1N: 5,000","UH-60A: 8,000","UH-60L: 9,000","NETS","5,000 lb net: green, 15 ft, 58 lb","10,000 lb net: black, 18 ft, 96 lb","SLING SETS","Each leg carries 1/4 of set capacity","10K set with one leg removed: 7,500 lb","25K set with one leg removed: 18,750 lb","Never use a 10K set where a 25K is required","GROUND CREW","Ground the hook with the static wand before touching; keep contact until hooked","Eye protection at minimum; clear loose objects","Avoid the 4 to 8 o'clock area","Reach pendant needed if apex can't be lifted 6 ft above load"]],
+["Smoke On Roads (Watch Out / Critical)",["Assess road impacts out to 10 mi","Cloud cover: 60% or less / under 40%","RH: 70% or more / over 90%","Surface temp: 70\u00B0F or less / 55\u00B0F or less","Wind: under 7 mph / 4 mph or less"]],
+["Visual Wind Estimate (mph)",["Calm: under 1","Very light: 1-3","Light breeze: 4-7","Light wind: 8-12","Windy: 13-18","Very windy: 19-24","Strong: 25-31","Very strong: 32-39","Slightly damaging: 39-46","Dangerous: 47+"]],
+["Water Delivery",["Draft: 22 ft at sea level, 14 ft at 8,000 ft","Fill per 100 ft: \u00BE in 2 gal, 1 in 4 gal, 1\u00BD in 9 gal","Head: 1 psi per 2 ft","1 in hose psi/100 ft: 10 gpm 5, 20 gpm 10, 30 gpm 20","1\u00BD in hose psi/100 ft: 20 gpm 1, 30 gpm 5, 60 gpm 15","Adjustable 1 in: 20 gpm; 1\u00BD in: 60 gpm (100 psi)","Forester 3/16 in: 7 gpm; 3/8 in: 30 gpm (50 psi)","Parallel lay: \u00BC the friction loss"]],
+["Water Tenders (Tank gal / gpm @ psi / Crew)",["S1: 4,000 / 300 @ 50 / 1, refill 30 min max","S2: 2,500 / 200 @ 50 / 1, refill 20 min max","S3: 1,000 / 200 @ 50 / 1, refill 15 min max","T1: 2,000 / 250 @ 150 / 2","T2: 1,000 / 250 @ 150 / 2"]],
+["Weights (lb)",WT.map(([n,w])=>`${n}: ${w}`)],
+["Winds By Type (mph)",["Downslope: 2-5","Downvalley: 5-10","Foehn: 20-60, can top 90","Frontal: 20-30, can top 50","Glacier: 30-50","Land breeze: 3-10","Low-level jet: 25-45","Sea breeze: 10-20","Thunderstorm outflow: 25-35, can top 60","Upslope: 3-8","Upvalley: 10-15","Whirlwind: 50+"]]
+].sort((a,b)=>a[0].localeCompare(b[0]));
+const rc=card("ref","Pocket Reference",null,...REF.map(([t,a])=>ref(t,a)));
+const float=el("div",{id:"float",hidden:true},el("button",{type:"button",textContent:"Expand All",onclick:()=>rc.querySelectorAll("details").forEach(d=>d.open=true)}),el("button",{type:"button",textContent:"Collapse All",onclick:()=>{rc.querySelectorAll("details").forEach(d=>d.open=false);rc.scrollIntoView()}}));
+calc.append(float);
+
+function openTool(k){TOOLS.forEach(([t])=>$("c-"+t).hidden=t!==k);nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.calc===k));cond.hidden=!["air","spot","sling"].includes(k);float.hidden=k!=="ref"}
+live(cond,conditions);
+setNoz();$("noz").value="Forester 3/8 in Tip";setNoz();$("pump").value="Type 3 Engine";setPump();addSeg();
+openTool("pump");pumpCalc();slope();units();mixReset();$("fpre").value="Saw, Stihl MS 462 (Est.)";$("fpre").onchange();safety();drawLoad();$("avm").value="Airbus AS350 B3 (A-Star)";setAir();conditions();
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
