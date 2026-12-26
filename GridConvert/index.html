@@ -1,21 +1,161 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14181b">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1f2a1f">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Grid Convert</title><style>
 body{font:17px system-ui;background:#14181b;color:#f2f2f2;margin:0 auto;max-width:560px;padding:16px}
 h1{font-size:22px}input,button{font:inherit;border-radius:10px;border:1px solid #555;padding:12px;background:#22282d;color:inherit;box-sizing:border-box}
 input[type=text]{width:100%;margin:4px 0}button{background:#d9601a;border:0;font-weight:600}
-.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #333;padding:10px 0}.row div{flex:1;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid rgba(160,160,140,.35);padding:10px 0}.row div{flex:1;overflow-wrap:anywhere}
 small{color:#aab}.warn{color:#ffd54a;font-weight:600}.sec{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+label{font-weight:600}.val{user-select:text;-webkit-user-select:text;font-size:19px}
+nav button{flex:1;background:#22282d;border:1px solid #555}nav button[aria-pressed=true]{background:#d9601a}
+h2{font-size:17px;margin:18px 0 4px}#msg{border:1px solid #555;border-radius:10px;padding:12px;margin-bottom:12px;white-space:pre-line}
+#msg.warn{border-color:#ffd54a}#msg.err{border-color:#ff6b6b;color:#ff8f8f;font-weight:600}[hidden]{display:none!important}
+input[type=file]{width:100%}label{display:block}select{box-sizing:border-box;font:inherit;width:100%;margin:4px 0;padding:12px;border-radius:10px;border:1px solid #555;background:#22282d;color:inherit}.ex{opacity:.6;border:1px dashed #777;border-radius:10px;padding:12px;margin:8px 0;white-space:pre-line}
+.card{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.035);border-radius:14px;padding:12px;margin:14px 0}
+.card h2{margin:0 0 8px}.card>.row:last-child{border-bottom:0}.card .sec{margin:8px 0 4px}.mid{display:flex;justify-content:center;margin:8px 0 2px}
+button:disabled{opacity:.4}
+
+:root{--bg:#1f2a1f;--card:#2a3728;--line:#6b7a55;--field:#172017;--text:#f4f1e4;--sub:#c9c79f;--head:#f2c230;--onbg:#f4f1e4;--onbghead:#f2c230;--onfield:#f4f1e4}
+body{background:var(--bg);color:var(--onbg)}h1{text-align:center;color:var(--onbghead)}body>small{display:block;text-align:center;color:var(--onbg)}
+.card{background:var(--card);border-color:var(--line);color:var(--text)}.card h2,.card label{color:var(--head)}.card small,.card small span{color:var(--sub)}
+input,select,#msg,.card button.plain{background:var(--field);color:var(--onfield);border-color:var(--line)}
+.center,.center h2,.center label,.center input[type=text]{text-align:center}.center select{text-align:center;text-align-last:center}
+.center .sec{justify-content:center}.warn{color:var(--head)}#msg.err{color:var(--onfield)}
+nav{justify-content:center}nav button,nav button:not([hidden]){flex:1;background:#f2c230;color:#1d241a;border:0}
+.opt{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.opt input{width:28px;height:28px}
+input[type=color]{width:70px;height:44px;padding:4px}button.on{outline:3px solid var(--head)}
+h2,label{font-weight:700}
+#msg.err{background:#8b1e1e;border-color:#ff6b6b;color:#fff}#alt.err{background:#8b1e1e;color:#fff;border-radius:10px;padding:8px}
+#alt:empty{display:none}#rows>.row:last-child{border-bottom:0}nav button,nav button:not([hidden]){padding:12px 4px;font-size:15px}
+.save{display:flex;gap:8px;justify-content:center;align-items:center}.save button{white-space:nowrap}.save select{min-width:0;flex:1}
+input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:4px 0;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--onfield);text-align:center}
+.result{font-size:19px;white-space:pre-line;margin:8px 0;user-select:text;-webkit-user-select:text}
+.field{border:2px solid var(--line);border-radius:12px;padding:8px;margin:10px 0}.field input,.field select{border:2px solid var(--head)}
+.formula{white-space:pre-line;border:1px dashed var(--line);border-radius:10px;padding:8px;margin:8px 0;font-size:14px}.formula small{display:block}
+.result{border:3px solid var(--head);border-radius:12px;padding:12px;margin:14px 0 2px;font-weight:600}.result::before{content:"ANSWER";display:block;color:var(--head);font-weight:700}
+.group{border:3px solid var(--sub);border-radius:22px;padding:10px;margin:16px 0;background:rgba(0,0,0,.18)}.group>h2{margin:2px 0 6px}
+.mxrow{display:flex;gap:6px}.mxrow>*{min-width:0;flex:1}.mxrow select:first-child{flex:0 0 64px}details>summary{font-weight:700;cursor:pointer;color:var(--head);padding:4px}#calc .formula{white-space:pre-line}
 </style></head><body>
-<h1>Grid Convert</h1><small>Works offline. WGS84 datum only. NAD27 map grids will be off. v1.0</small>
-<input type="text" id="in" placeholder="Paste any lat/long, UTM or MGRS" autocomplete="off" autocorrect="off" spellcheck="false">
-<div id="msg" class="warn" role="status"></div><div id="out"></div>
+<h1>Grid Convert</h1>
+
+<div class="card center" id="topbox"><nav class="sec"><button id="tab1" hidden>← Back</button><button id="tab2">Saved Points</button><button id="tab4">Calculator</button><button id="tab3">Settings</button></nav>
+<div id="entry"><label for="in">Lat/Long, UTM Or MGRS</label>
+<input type="text" id="in" placeholder="34 10.5 N 109 57.25 W" autocomplete="off" autocorrect="off" spellcheck="false">
+<div id="flag" class="warn" role="status"></div>
+<div id="alt" class="warn" style="white-space:pre-line"></div>
+</div></div>
+<section id="home">
+<div class="card" id="out"><div id="rows"></div><div class="mid"><button id="all">Copy all grids</button></div></div>
+<div class="card center" id="msgbox"><h2>Feedback</h2><div id="msg" role="status"></div></div>
+<div class="card center" id="savebox"><h2>Save This Point</h2>
 <input type="text" id="name" placeholder="Point name (e.g. H-1, DP 3)">
-<div class="sec"><button id="save">Save point</button></div>
-<h2>Saved points</h2><div id="list"></div>
+<div class="save"><button id="save">Save point</button><select id="fmt" aria-label="Format to show in folder"></select></div>
+<div id="saveMsg" class="warn" role="status"></div>
+<label for="into">Save To Folder</label><select id="into"></select>
+<input type="text" id="newh" placeholder="New folder name">
+<div class="sec"><button id="mkh">Create folder</button></div></div>
+</section>
+<section id="calc" hidden>
+<div class="card center"><div class="sec"><button data-calc="pump">Pumps And Hose</button><button data-calc="slope">Slope</button><button data-calc="conv">Conversions</button><button data-calc="fuel">Fuel Run Time</button></div></div>
+<div class="card center" id="c-pump"><h2>Pump And Hose Lay</h2>
+<div class="formula"><b>Formulas (NWCG)</b>
+Pump psi = nozzle psi + friction loss ± elevation + appliances
+Friction loss = C × (gpm ÷ 100)² × (ft ÷ 100)
+C: 1 in = 250, 1½ in = 35
+Smooth tip gpm = 30 × (tip in)² × √nozzle psi
+Elevation: 0.5 psi per ft (uphill adds, downhill subtracts)
+<small>Sources: PMS 447, IRPG (PMS 461), NWCG Firefighter Math, PMS 200 engine types. Planning estimate. Verify against your pump chart and hose rating.</small></div>
+<p>Enter one path, from the pump to the farthest or highest nozzle.</p>
+<div class="group"><h2>Nozzle</h2>
+<label for="noz">Nozzle Type</label><select id="noz"></select>
+<label for="tip">Smooth Tip Size (in), fills gpm</label><input type="number" inputmode="decimal" id="tip">
+<label for="ngpm">Flow Per Nozzle (gpm)</label><input type="number" inputmode="decimal" id="ngpm">
+<label for="npsi">Nozzle Pressure (psi)</label><input type="number" inputmode="decimal" id="npsi">
+<label for="ncount">Nozzles Flowing</label><input type="number" inputmode="numeric" id="ncount" value="1">
+<label for="nter">Extra Nozzle Position, Beyond The Hose</label><select id="nter" class="ter"></select>
+<label for="nel">Extra Nozzle Rise Or Drop (ft)</label><input type="number" inputmode="decimal" id="nel">
+</div>
+<div class="group"><h2>Hose</h2><div id="segs"></div><div class="sec"><button id="addseg">Add Another Hose Size</button></div>
+<label for="apps">Appliances (wyes, tees, valves)</label><input type="number" inputmode="numeric" id="apps" value="0">
+<label for="appl">Loss Per Appliance (psi)</label><input type="number" inputmode="decimal" id="appl" value="5">
+</div>
+<div class="group"><h2>Pump Or Engine</h2><label for="pump">Type</label><select id="pump"></select>
+<label for="pgpm">Pump Flow (gpm)</label><input type="number" inputmode="decimal" id="pgpm">
+<label for="ppsi">At Pressure (psi)</label><input type="number" inputmode="decimal" id="ppsi">
+<label for="src">Water Source</label><select id="src"><option value="tank">Tank</option><option value="flat">Draft, level with pump</option><option value="below">Draft, source downhill of pump</option><option value="above">Source uphill of pump</option></select>
+<label for="tank">Water Tank (gal)</label><input type="number" inputmode="decimal" id="tank">
+<label for="lift">Suction Lift (ft)</label><input type="number" inputmode="decimal" id="lift">
+<label for="siteel">Site Elevation Above Sea Level (ft)</label><input type="number" inputmode="decimal" id="siteel">
+</div>
+<div class="result" id="pumpOut" role="status"></div></div>
+<div class="card center" id="c-slope" hidden><h2>Slope</h2>
+<div class="formula"><b>Formulas (standard math)</b>
+Slope % = elevation change ÷ horizontal distance × 100
+Angle = arctan(elevation change ÷ horizontal distance)
+Slope distance = √(elevation² + horizontal²)
+1 ch = 66 ft</div>
+<div class="group"><h2>Slope From Distance</h2><label for="rise">Elevation Change (ft)</label><input type="number" inputmode="decimal" id="rise">
+<label for="run">Horizontal (Map) Distance</label><input type="number" inputmode="decimal" id="run"><select id="rununit" aria-label="Distance unit"><option value="1">ft</option><option value="66">ch</option><option value="3.280839895">m</option></select>
+<label for="ter">Terrain</label><select id="ter" class="ter"></select>
+</div>
+<div class="group"><h2>Degrees And Percent</h2><label for="deg">Or Convert Degrees</label><input type="number" inputmode="decimal" id="deg">
+<label for="pct">Or Convert Percent</label><input type="number" inputmode="decimal" id="pct">
+</div>
+<div class="result" id="slopeOut" role="status"></div></div>
+<div class="card center" id="c-conv" hidden><h2>Conversions</h2>
+<div class="formula"><b>Formula (standard math)</b>
+Result = amount × (from unit ÷ to unit)
+1 ch = 66 ft, 1 mi = 80 ch, 1 ac = 10 sq ch</div>
+<div class="group"><h2>What To Convert</h2><label for="cat">Category</label><select id="cat"></select><label for="cval">Amount</label><input type="number" inputmode="decimal" id="cval" value="1"><label for="cunit">From Unit</label><select id="cunit"></select>
+</div>
+<div class="result" id="convOut" role="status"></div></div>
+<div class="card center" id="c-fuel" hidden><h2>Fuel Run Time</h2>
+<div class="formula"><b>Formulas (standard math)</b>
+Run time (hr) = fuel (gal) ÷ total burn (gal/hr)
+Fuel needed (gal) = hours × total burn
+Total burn = burn rate × units × (1 + terrain % ÷ 100)</div>
+<p>Use burn rates from your manual or logs. The app doesn't guess how hills change fuel use.</p>
+<div class="group"><h2>Equipment</h2><label for="kind">Equipment</label><select id="kind"><option>Engine or vehicle</option><option>Generator</option><option>Chainsaw</option><option>Portable pump</option><option>Other</option></select>
+<label for="burn">Burn Rate Per Unit (gal/hr)</label><input type="number" inputmode="decimal" id="burn">
+<label for="units">Number Of Units</label><input type="number" inputmode="numeric" id="units" value="1">
+</div>
+<div class="group"><h2>Terrain</h2><label for="fter">Terrain</label><select id="fter" class="ter"></select>
+<label for="fpct">Burn Rate Change For Terrain (%), minus for less</label><input type="number" id="fpct">
+</div>
+<div class="group"><h2>Fuel And Time</h2><label for="have">Fuel On Hand (gal)</label><input type="number" inputmode="decimal" id="have">
+<label for="need">Hours Needed</label><input type="number" inputmode="decimal" id="need">
+</div>
+<div class="result" id="fuelOut" role="status"></div></div>
+</section>
+<section id="settings" hidden>
+<div class="card center"><h2>Background</h2>
+<div class="sec"><button class="plain" data-theme-pick="A">Line gear</button><button class="plain" data-theme-pick="B">Smoke and ember</button><button class="plain" data-theme-pick="C">Daylight khaki</button></div>
+<div class="opt"><label for="cbg">Custom Background Color</label><input type="color" id="cbg"></div>
+<div class="opt"><label for="ccard">Color For All Boxes</label><input type="color" id="ccard"></div>
+<div class="sec"><button id="rbg">Reset background</button></div></div>
+<div class="card center"><h2>AI Theme</h2><p>Copy the request, give it to any AI assistant (needs service), then import its file or paste its reply.</p>
+<div class="sec"><button id="prompt">Copy AI Request</button></div><label for="themeFile">Import Theme File</label><input type="file" id="themeFile" accept=".json,.txt,application/json,text/plain">
+<textarea id="themeText" rows="3" placeholder="Or paste the AI reply here"></textarea><div class="sec"><button id="applyText">Apply Theme</button></div><div id="themeMsg" class="warn" role="status"></div></div>
+<div class="card center"><h2>Boxes On Main Screen</h2><div id="boxColors"></div>
+<div class="opt"><label for="b-out">Five Grids</label><input type="checkbox" id="b-out"></div>
+<div class="opt"><label for="b-msgbox">Feedback</label><input type="checkbox" id="b-msgbox"></div>
+<div class="opt"><label for="b-savebox">Save This Point</label><input type="checkbox" id="b-savebox"></div>
+<div class="sec"><button id="rbox">Reset boxes</button></div></div>
+<div class="card center"><h2>Reset All Looks</h2><p>Restores background and boxes. Saved points and folders are not touched.</p>
+<div class="sec"><button id="rall">Reset all looks</button></div></div>
+</section>
+<section id="saved" hidden>
+<div class="card"><label for="view">Folder</label><select id="view"></select>
+<input type="text" id="newf" placeholder="New folder name (e.g. California)">
+<div class="sec"><button id="mk">Create folder</button><button id="rmf">Delete folder</button></div>
+<div id="note" class="warn" role="status"></div></div>
+<div class="card" id="list"></div>
+<div class="card"><h2>Export This Folder</h2>
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
-<p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p>
+<p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
+</section>
+<small>WGS84 datum only. NAD27 map grids will be off. v2.4</small>
 <script>
 // WGS84 only
 const A=6378137,F=1/298.257223563,K0=0.9996,E=Math.sqrt(F*(2-F)),n=F/(2-F),R=Math.PI/180;
@@ -39,7 +179,7 @@ function fromUTM(z,south,e,nn){const x=(nn-(south?1e7:0))/(K0*AR),y=(e-500000)/(
  for(let i=0;i<8;i++){const s=Math.sinh(E*Math.atanh(E*t/Math.hypot(1,t))),ti=t*Math.hypot(1,s)-s*Math.hypot(1,t);
   t+=(tp-ti)/Math.hypot(1,ti)*(1+(1-E*E)*t*t)/((1-E*E)*Math.hypot(1,t))}
  let lo=z*6-183+dl/R;lo=((lo+540)%360)-180;return{lat:Math.atan(t)/R,lon:lo}}
-function toMGRS(la,lo,d=5){const u=toUTM(la,lo),c=COLS[(u.z-1)%3][Math.floor(u.e/1e5)-1],
+function toMGRS(la,lo,d=5){const u=toUTM(la,lo);u.e+=.001;u.n+=.001;const c=COLS[(u.z-1)%3][Math.floor(u.e/1e5)-1],
  r=ROWS[(Math.floor(u.n/1e5)+(u.z%2?0:5))%20],p=v=>String(Math.floor(v%1e5/10**(5-d))).padStart(d,"0");
  return`${u.z}${u.band} ${c}${r} ${p(u.e)} ${p(u.n)}`}
 function fromMGRS(z,band,c,r,digits){const col=COLS[(z-1)%3].indexOf(c),row=ROWS.indexOf(r),d=digits.length/2;
@@ -54,17 +194,23 @@ function fromMGRS(z,band,c,r,digits){const col=COLS[(z-1)%3].indexOf(c),row=ROWS
 
 function parse(raw){
  let s=String(raw).toUpperCase().replace(/[’‘′´`]/g,"'").replace(/[”“″]|''/g,'"').replace(/º/g,"°").replace(/−/g,"-").trim();
- if(!s)throw Error("Enter a coordinate");const notes=[];
+ if(!s)throw Error("Enter a coordinate");const notes=[],fixes=[];
+ if(/(\d)O|O(\d)/.test(s)){s=s.replace(/(?<=\d)O|O(?=\d)/g,"0");fixes.push("Changed letter O to zero.")}
+ if(/^[C-HJ-NP-X]?[A-HJ-NP-Z][A-HJ-NP-V]\d{2,10}$/.test(s.replace(/\s+/g,"")))throw Error("MGRS is missing the zone number (and possibly the band letter). Example: 12S WC 96383 82054.");
  let m=s.replace(/\s+/g,"").match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
- if(m){const p=fromMGRS(+m[1],m[2],m[3],m[4],m[5]);if(p.size>1)notes.push(`MGRS names a ${p.size} m square. Point shown is its southwest corner.`);return{lat:p.lat,lon:p.lon,type:"MGRS",notes}}
+ if(m){if(m[5].length%2)throw Error(`MGRS has ${m[5].length} digits. It needs an even number, so one is missing or extra. Re-check the grid.`);
+  if(!m[5].length)throw Error("MGRS has no easting or northing digits.");const p=fromMGRS(+m[1],m[2],m[3],m[4],m[5]);if(p.size>1)notes.push(`MGRS names a ${p.size} m square. Point shown is its southwest corner.`);return{lat:p.lat,lon:p.lon,type:"MGRS",notes,fixes}}
+ m=s.match(/^(\d{1,2})[\s,]+(\d{6})[\s,]+(\d{7})$/);
+ if(m){s=`${m[1]}N ${m[2]} ${m[3]}`;fixes.push("UTM had no band letter. Assumed Northern Hemisphere.")}
  m=s.match(/^(\d{1,2})\s*([C-HJ-NP-X])[\s,]+(\d{6}(?:\.\d+)?)\s*(?:M?E)?[\s,]+(\d{1,8}(?:\.\d+)?)\s*(?:M?N)?$/);
  if(m){const z=+m[1],L=m[2],e=+m[3],nn=+m[4];if(z<1||z>60||e<100000||e>900000||nn>1e7)throw Error("UTM value out of range");
-  let south=L<"N",p=fromUTM(z,south,e,nn);
+  let south=L<"N"&&!fixes.some(f=>f.startsWith("UTM had")),p=fromUTM(z,south,e,nn);
   if(bandOf(p.lat)!==L){
-   if(L==="N"){south=false;p=fromUTM(z,south,e,nn);notes.push("Read N as Northern Hemisphere.")}
+   if(L==="N"){south=false;p=fromUTM(z,south,e,nn);if(!fixes.length)notes.push("Read N as Northern Hemisphere.")}
    else if(L==="S"){south=true;p=fromUTM(z,south,e,nn);notes.push("CHECK: read S as SOUTHERN Hemisphere.")}
    else throw Error(`Northing does not fall in band ${L}. Check the grid.`)}
-  if(p.lat<-80||p.lat>84)throw Error("UTM value out of range");return{lat:p.lat,lon:p.lon,type:"UTM",notes}}
+  if(p.lat<-80||p.lat>84)throw Error("UTM value out of range");return{lat:p.lat,lon:p.lon,type:"UTM",notes,fixes}}
+ if(/^\d{1,2}\s*[C-HJ-NP-X]\s+\d{4,}(\s+\d+)?$/.test(s))throw Error("UTM is incomplete. It needs zone and letter, a 6-digit easting and a 7-digit northing.");
  // latitude / longitude
  s=s.replace(/LAT(ITUDE)?|LON(G|GITUDE)?|:/g," ").replace(/NORTH/g,"N").replace(/SOUTH/g,"S").replace(/EAST/g,"E").replace(/WEST/g,"W");
  if(/[^0-9NSEW\s.,°'"\/;X+-]/.test(s))throw Error("Unrecognized format");
@@ -76,28 +222,38 @@ function parse(raw){
   else if(/[,;\/X]/.test(t))push();else cur.v.push(t)}
  push();
  if(parts.length===1&&!parts[0].h&&parts[0].v.length%2===0){const v=parts[0].v,h=v.length/2;
-  if(h===1||v[h].startsWith("-"))parts=[{v:v.slice(0,h)},{v:v.slice(h)}];
+  const d2=Math.abs(+v[h]);
+  if(h===1||v[h].startsWith("-")||(d2>=60&&d2<=180)){parts=[{v:v.slice(0,h)},{v:v.slice(h)}];if(h>1)fixes.push("No separator. Split the numbers into latitude and longitude.")}
   else throw Error("Can't tell where latitude ends. Add a comma or N/W letters.")}
- if(parts.length!==2)throw Error("Need one latitude and one longitude");
+ if(parts.length===1)throw Error(parts[0].v.length>1?"A value appears to be missing. Could not tell latitude from longitude. Enter both, with a comma between them.":"Only one value found. Latitude or longitude is missing.");
+ if(parts.length!==2)throw Error(parts.length?"Too many parts. Enter one latitude and one longitude.":"No coordinate found.");
  if(/[EW]/.test(parts[0].h||"")||/[NS]/.test(parts[1].h||"")){
   if(/[EW]/.test(parts[0].h||"")&&/[NS]/.test(parts[1].h||""))parts.reverse();else throw Error("Hemisphere letters don't match latitude/longitude")}
+ const ints=p=>p.v.length===1?p.v[0].replace(/^[+-]/,"").split(".")[0].length:0;
+ if(ints(parts[0])===4&&ints(parts[1])===5){parts.forEach(p=>{const x=p.v[0],neg=x.startsWith("-"),a=x.replace(/^[+-]/,""),i=a.split(".")[0].length-2;p.v=[(neg?"-":"")+a.slice(0,i),a.slice(i)]});fixes.push("Read run-together numbers as degrees and minutes (DDMM.mm).")}
  const val=(p,max)=>{const[d,mi,se]=p.v;if(p.v.length>3)throw Error("Too many numbers. Check the format.");
   const dv=Math.abs(+d),mv=+(mi||0),sv=+(se||0);
   if((mi!==undefined&&(d.includes(".")||/^[+-]/.test(mi)))||(se!==undefined&&(mi.includes(".")||/^[+-]/.test(se))))throw Error("Decimals or signs are in the wrong place");
   if(mv>=60||sv>=60)throw Error("Minutes and seconds must be under 60");
   let r=dv+mv/60+sv/3600;if(r>max)throw Error(`Value over ${max}°`);
-  if(d.startsWith("-")&&p.h)throw Error("Use a minus sign OR a hemisphere letter, not both");
+  if(d.startsWith("-")&&p.h){if(p.h==="N"||p.h==="E")throw Error(`Minus sign and ${p.h} contradict each other.`);fixes.push(`Had both a minus sign and ${p.h}. Used ${p.h}.`)}
   return d.startsWith("-")||p.h==="S"||p.h==="W"?-r:r};
  const lat=val(parts[0],90),lon=val(parts[1],180),k=Math.max(parts[0].v.length,parts[1].v.length);
- if(!parts[1].h&&lon>0)notes.push("CHECK: longitude has no W or minus sign, so this is EAST. US points need W.");
- return{lat,lon,type:["Decimal degrees","Degrees decimal minutes","Degrees minutes seconds"][k-1],notes}}
+ let lo=lon;
+ if(!parts[1].h&&lon>0&&!parts[1].v[0].startsWith("+")){
+  if(inUS(lat,lon)){lo=-lon;fixes.push("Longitude had no W or minus sign. Added West (assumed a U.S. location).")}
+  else notes.push("Longitude has no W or minus sign, so it was read as EAST.")}
+ if(parts[0].v.length!==parts[1].v.length)notes.push("Latitude and longitude are written differently. Check nothing was left off.");
+ return{lat,lon:lo,type:["Decimal degrees","Degrees decimal minutes","Degrees minutes seconds"][k-1],notes,fixes}}
 
+// US boxes: lower 48, Alaska, Hawaii (longitude given as a positive number)
+function inUS(la,lo){return(la>=24&&la<=49.5&&lo>=66&&lo<=125)||(la>=51&&la<=72&&lo>=130&&lo<=180)||(la>=18.5&&la<=22.5&&lo>=154&&lo<=161)}
 function formats(lat,lon){
  const one=(v,pos,neg,mode)=>{const h=v<0?neg:pos,a=Math.abs(v);
   if(mode===1){const t=Math.round(a*60*1e4);return`${Math.floor(t/6e5)}° ${(t%6e5/1e4).toFixed(4).padStart(7,"0")}' ${h}`}
   const t=Math.round(a*3600*100),d=Math.floor(t/360000),mi=Math.floor(t%360000/6000);
   return`${d}° ${String(mi).padStart(2,"0")}' ${(t%6000/100).toFixed(2).padStart(5,"0")}" ${h}`};
- const o={"Decimal degrees":`${lat.toFixed(6)}, ${lon.toFixed(6)}`,
+ const o={"Decimal degrees":`${lat.toFixed(6)}, ${lon>0&&inUS(lat,lon)?"+":""}${lon.toFixed(6)}`,
   "Degrees decimal minutes":`${one(lat,"N","S",1)}, ${one(lon,"E","W",1)}`,
   "Degrees minutes seconds":`${one(lat,"N","S",2)}, ${one(lon,"E","W",2)}`};
  if(lat>=-80&&lat<=84){const u=toUTM(lat,lon);o.UTM=`${u.z}${u.band} ${Math.round(u.e)} ${Math.round(u.n)}`;o["MGRS / USNG"]=toMGRS(lat,lon)}
@@ -106,29 +262,69 @@ function formats(lat,lon){
 
 const $=i=>document.getElementById(i);let cur=null,pts=[];
 try{pts=JSON.parse(localStorage.getItem("pts"))||[]}catch(e){}
-const store=()=>{try{localStorage.setItem("pts",JSON.stringify(pts))}catch(e){$("msg").textContent="Could not save on this device. Export now."}};
-function copy(t,b){const done=ok=>{b.textContent=ok?"Copied":"Select text";setTimeout(()=>b.textContent="Copy",1200)};
+const store=()=>{try{localStorage.setItem("pts",JSON.stringify(pts))}catch(e){$("note").textContent="Could not save on this device. Export now."}};
+function copy(t,b){const was=b.id==="all"?"Copy all grids":"Copy";const done=ok=>{b.textContent=ok?"Copied":"Select text";setTimeout(()=>b.textContent=was,1200)};
  const old=()=>{const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();done(ok)};
  navigator.clipboard?navigator.clipboard.writeText(t).then(()=>done(1),old):old()}
-function row(box,label,text){const r=document.createElement("div");r.className="row";const d=document.createElement("div"),s=document.createElement("small");
- s.textContent=label;d.append(s,document.createElement("br"),text);const b=document.createElement("button");b.textContent="Copy";b.onclick=()=>copy(text,b);r.append(d,b);box.append(r);return r}
-function show(){$("out").textContent="";$("msg").textContent="";cur=null;if(!$("in").value.trim())return;
- try{cur=parse($("in").value);$("msg").textContent=cur.notes.join(" ");row($("out"),"Read as",cur.type).lastChild.remove();
-  for(const[k,v]of Object.entries(formats(cur.lat,cur.lon)))row($("out"),k,v)}catch(e){cur=null;$("out").textContent="";$("msg").textContent=e.message}}
-function list(){$("list").textContent="";pts.forEach((p,i)=>{const r=row($("list"),p.name,formats(p.lat,p.lon)["Degrees decimal minutes"]);
- const o=document.createElement("button");o.textContent="Open";o.onclick=()=>{$("in").value=p.lat.toFixed(6)+", "+p.lon.toFixed(6);$("name").value=p.name;show();scrollTo(0,0)};
- const x=document.createElement("button");x.textContent="✕";x.onclick=()=>{if(confirm("Delete "+p.name+"?")){pts.splice(i,1);store();list()}};r.append(o,x)})}
-$("in").oninput=show;
-$("save").onclick=()=>{if(!cur){$("msg").textContent="Enter a valid coordinate first.";return}
- pts.push({name:$("name").value.trim()||"Point "+(pts.length+1),lat:cur.lat,lon:cur.lon});store();list();$("name").value=""};
+const NAMES=["Decimal degrees","Degrees decimal minutes","Degrees minutes seconds","UTM","MGRS / USNG"];
+const EX={"Decimal degrees":"00.000000, -000.000000","Degrees decimal minutes":"00\u00B0 00.0000' N, 000\u00B0 00.0000' W","Degrees minutes seconds":"00\u00B0 00' 00.00\" N, 000\u00B0 00' 00.00\" W",UTM:"00S 000000 0000000","MGRS / USNG":"00S XX 00000 00000"};
+function row(box,label,text){const r=document.createElement("div");r.className="row";const d=document.createElement("div"),s=document.createElement("small"),v=document.createElement("span");
+ s.textContent=EX[label]?label.replace(/\b[a-z]/g,c=>c.toUpperCase()):label;if(EX[label]){const e=document.createElement("span");e.style.cssText="display:block;font-size:13px;opacity:.75";e.textContent="e.g. "+EX[label];s.append(e)}v.className="val";(text||"\u2014").split(/(?<=,) /).forEach((t,i)=>{const h=document.createElement("span");h.style.display="inline-block";h.textContent=t;if(i)v.append(" ");v.append(h)});d.append(s,document.createElement("br"),v);const b=document.createElement("button");b.textContent="Copy";b.disabled=!text;if(!text)b.style.opacity=.4;b.onclick=()=>copy(text,b);r.append(d,b);box.append(r);return r}
+function say(text,cls){$("msg").textContent=text;$("msg").className=cls||""}
+function draw(f){$("rows").textContent="";NAMES.forEach(k=>row($("rows"),k,f&&f[k]))}
+function blank(){cur=null;$("all").disabled=true;$("all").textContent="Copy all grids";$("saveMsg").textContent="";draw();$("flag").textContent="";say("No errors.")}
+function show(){blank();if(!$("in").value.trim())return;
+ try{cur=parse($("in").value);draw(formats(cur.lat,cur.lon));$("all").disabled=false;
+  if(cur.fixes.length)$("flag").textContent="\u26A0 Your input was altered. Check Feedback below.";
+  else if(cur.notes.length)$("flag").textContent="\u26A0 Check Feedback below.";
+  say([...cur.fixes.map(x=>"ALTERED: "+x),...cur.notes.map(x=>"CHECK: "+x),"Read as "+cur.type+"."].join("\n"),cur.fixes.length||cur.notes.length?"warn":"")}
+ catch(e){cur=null;draw();$("flag").textContent="\u26A0 Not converted. See Feedback below.";say("ERROR: "+e.message,"err")}}
+function tab(n){$("home").hidden=n!==1;$("entry").hidden=n!==1;$("saved").hidden=n!==2;$("tab1").hidden=n===1;$("tab2").hidden=n!==1;$("tab3").hidden=n!==1;$("settings").hidden=n!==3;$("tab4").hidden=n!==1;$("calc").hidden=n!==4;$("note").textContent=""}
+$("all").onclick=()=>{if(!cur)return;const altered=cur.fixes.length>0;copy(Object.values(formats(cur.lat,cur.lon)).join("\n"),$("all"));
+ if(altered)$("flag").textContent="\u26A0 Copied, but your input was altered. Verify before you send it."};
+$("tab1").onclick=()=>tab(1);$("tab2").onclick=()=>tab(2);$("tab3").onclick=()=>tab(3);$("tab4").onclick=()=>tab(4);
+let folders=[];try{folders=JSON.parse(localStorage.getItem("folders"))||[]}catch(e){}
+pts.forEach(p=>p.folder=p.folder||"General");
+folders=[...new Set(["General",...folders,...pts.map(p=>p.folder)])];
+const keep=()=>{store();try{localStorage.setItem("folders",JSON.stringify(folders))}catch(e){}};
+const ALL="";
+function options(sel,all,value){sel.textContent="";if(all)sel.add(new Option("All folders",ALL));folders.forEach(n=>sel.add(new Option(n+" ("+pts.filter(p=>p.folder===n).length+")",n)));sel.value=value}
+const shown=()=>pts.filter(p=>$("view").value===ALL||p.folder===$("view").value);
+// two taps to delete: pop-up confirm boxes are blocked in some viewers
+function sure(b,go){const t=b.textContent;let armed=false;b.onclick=()=>{if(armed){go();return}armed=true;b.textContent="Tap again";setTimeout(()=>{armed=false;b.textContent=t},3000)}}
+function list(view){let last="";try{last=localStorage.getItem("last")}catch(e){}
+ const into=folders.includes($("into").value)?$("into").value:folders.includes(last)?last:"General";
+ view=view??$("view").value;if(view!==ALL&&!folders.includes(view))view=ALL;
+ options($("into"),false,into);options($("view"),true,view);$("rmf").hidden=view===ALL||view==="General";
+ $("list").textContent="";
+ if(!shown().length){const x=document.createElement("div");x.className="ex";x.textContent="EXAMPLE ONLY (not saved or exported)\nDP 3\n00\u00B0 00.0000' N, 000\u00B0 00.0000' W\n00S XX 00000 00000";$("list").append(x)}
+ shown().forEach(p=>{const f=formats(p.lat,p.lon),keys=p.fmt&&f[p.fmt]?[p.fmt]:NAMES.filter(k=>f[k]),r=row($("list"),p.name+(view===ALL?"  \u2022  "+p.folder:""),f[keys[0]]);
+  keys.slice(1).forEach(k=>{const m=document.createElement("div");m.className="val";m.textContent=f[k];r.firstChild.append(m)});
+  const c=r.querySelector("button");c.onclick=()=>copy(keys.map(k=>f[k]).join("\n"),c);
+  const o=document.createElement("button");o.textContent="Open";o.onclick=()=>{$("in").value=f["Decimal degrees"];$("name").value=p.name;show();tab(1);scrollTo(0,0)};
+  const x=document.createElement("button");x.textContent="\u2715";x.setAttribute("aria-label","Delete "+p.name);sure(x,()=>{pts.splice(pts.indexOf(p),1);keep();list()});r.append(o,x)})}
+const remember=()=>{try{localStorage.setItem("last",$("into").value)}catch(e){}};
+$("into").onchange=remember;
+$("view").onchange=()=>{$("note").textContent="";if($("view").value!==ALL)$("into").value=$("view").value;list()};
+function addFolder(field,msg){const n=$(field).value.trim();if(!n){$(msg).textContent="Type a folder name first.";return}
+ const have=folders.find(x=>x.toLowerCase()===n.toLowerCase()),use=have||n;if(!have)folders.push(n);keep();$(field).value="";
+ list(field==="newf"?use:undefined);$("into").value=use;remember();$(msg).textContent=have?"That folder already exists. Selected it.":"Folder "+use+" created and selected.";return use}
+$("mk").onclick=()=>addFolder("newf","note");$("mkh").onclick=()=>addFolder("newh","saveMsg");
+sure($("rmf"),()=>{const n=$("view").value;pts=pts.filter(p=>p.folder!==n);folders=folders.filter(x=>x!==n);keep();list(ALL);$("note").textContent="Deleted folder "+n+" and its points."});
+let timer;$("in").oninput=e=>{clearTimeout(timer);if(/Paste|Drop|Replacement/.test(e.inputType||"")){show();return}blank();timer=setTimeout(show,700)};$("in").onchange=()=>{clearTimeout(timer);show()};
+$("save").onclick=()=>{if(!cur){$("saveMsg").textContent="Enter a valid coordinate at the top first.";return}
+ if($("newh").value.trim())addFolder("newh","saveMsg");
+ pts.push({name:$("name").value.trim()||"Point "+(pts.length+1),lat:cur.lat,lon:cur.lon,folder:$("into").value,fmt:$("fmt").value});keep();remember();list();$("name").value="";$("saveMsg").textContent="Saved to "+$("into").value+".";$("save").textContent="Saved";setTimeout(()=>$("save").textContent="Save point",1200)};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function build(t){const f=v=>v.toFixed(7);
+const title=()=>$("view").value||"All points";
+function build(t){const f=v=>v.toFixed(7),pts=shown();
  if(t==="gpx")return'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GridConvert" xmlns="http://www.topografix.com/GPX/1/1">\n'+pts.map(p=>`<wpt lat="${f(p.lat)}" lon="${f(p.lon)}"><name>${esc(p.name)}</name></wpt>`).join("\n")+"\n</gpx>";
- if(t==="kml")return'<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>\n'+pts.map(p=>`<Placemark><name>${esc(p.name)}</name><Point><coordinates>${f(p.lon)},${f(p.lat)}</coordinates></Point></Placemark>`).join("\n")+"\n</Document></kml>";
- return"name,latitude,longitude\n"+pts.map(p=>`"${p.name.replace(/"/g,'""')}",${f(p.lat)},${f(p.lon)}`).join("\n")}
-document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{if(!pts.length){$("msg").textContent="No saved points to export.";return}
- const t=b.dataset.x,type={gpx:"application/gpx+xml",kml:"application/vnd.google-earth.kml+xml",csv:"text/csv"}[t],file=new File([build(t)],"points."+t,{type});
- const dl=async()=>{const h=window.claude&&await claude.use("downloads");if(h){h.save({filename:file.name,data:file}).catch(()=>{$("msg").textContent="Export was not saved."});return}const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+ if(t==="kml")return'<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>\n<name>'+esc(title())+'</name>\n'+pts.map(p=>`<Placemark><name>${esc(p.name)}</name><description>${esc(Object.values(formats(p.lat,p.lon)).join("\n"))}</description><Point><coordinates>${f(p.lon)},${f(p.lat)}</coordinates></Point></Placemark>`).join("\n")+"\n</Document></kml>";
+ const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ return"name,latitude,longitude,"+NAMES.map(q).join(",")+"\n"+pts.map(p=>{const g=formats(p.lat,p.lon);return[q(p.name),f(p.lat),f(p.lon),...NAMES.map(k=>q(g[k]))].join(",")}).join("\n")}
+document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{if(!shown().length){$("note").textContent="No saved points in this folder to export.";return}
+ const t=b.dataset.x,type={gpx:"application/gpx+xml",kml:"application/vnd.google-earth.kml+xml",csv:"text/csv"}[t],file=new File([build(t)],(title().replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"points")+"."+t,{type});
+ const dl=async()=>{const h=window.claude&&await claude.use("downloads");if(h){h.save({filename:file.name,data:file}).catch(()=>{$("note").textContent="Export was not saved."});return}const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
  navigator.canShare&&navigator.canShare({files:[file]})?navigator.share({files:[file]}).catch(e=>{if(e.name!=="AbortError")dl()}):dl()});
 function csvRows(t){return t.split(/\r?\n/).filter(x=>x.trim()).map(l=>{const o=[];let c="",q=false;for(let i=0;i<l.length;i++){const h=l[i];
  if(q){if(h==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=h}else if(h==='"'&&!c)q=true;else if(h===","){o.push(c);c=""}else c+=h}o.push(c);return o})}
@@ -141,8 +337,274 @@ function read(text,name){const found=[];let bad=0;const add=(n,la,lo)=>{la=Strin
   for(const w of d.getElementsByTagName("wpt"))add(nm(w),w.getAttribute("lat"),w.getAttribute("lon"));
   for(const p of d.getElementsByTagName("Placemark")){const pt=p.getElementsByTagName("Point")[0];if(pt){const c=pt.getElementsByTagName("coordinates")[0]?.textContent.trim().split(",")||[];add(nm(p),c[1],c[0])}else bad++}}
  return{found,bad}}
-$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const{found,bad}=read(await f.text(),f.name);pts.push(...found);store();list();
- $("msg").textContent=`Imported ${found.length} point(s).`+(bad?` Skipped ${bad} (lines, areas or bad values).`:"")}catch(x){$("msg").textContent=x.message}e.target.value=""};
-list();
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const{found,bad}=read(await f.text(),f.name);const into=$("view").value||f.name.replace(/\.[^.]+$/,"");if(!folders.includes(into))folders.push(into);found.forEach(p=>p.folder=into);pts.push(...found);keep();list(into);
+ $("note").textContent=`Imported ${found.length} point(s).`+(bad?` Skipped ${bad} (lines, areas or bad values).`:"")}catch(x){$("note").textContent=x.message}e.target.value=""};
+const THEMES={A:["#1f2a1f","#2a3728","#6b7a55","#172017","#f4f1e4","#c9c79f","#f2c230"],B:["#292523","#37312d","#7a6a5d","#1e1b19","#f6efe8","#cbbcae","#ffb25c"],C:["#d8cfb4","#f1ead6","#8a7f5c","#fffdf5","#1d241a","#4a5138","#2f4a2c"]};
+const BOXES=["out","msgbox","savebox"];let look={theme:"A",hide:[]};
+try{const x=JSON.parse(localStorage.getItem("look"));if(x&&Array.isArray(x.hide))look=x}catch(e){}
+const light=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+// black or white text, whichever reads better on the chosen color
+const ink=h=>light(h)>.179?"#000000":"#ffffff";
+function paint(){const custom=look.theme==="custom";let v=THEMES[look.theme]||THEMES.A;
+ if(custom){const{bg,card}=look,x=look.extra||{},field=x.field||card,t=readable(x.text,card);v=[bg,card,x.border||t,field,t,readable(x.subtext,card),readable(x.title,card)]}
+ const names=["bg","card","line","field","text","sub","head"],r=document.documentElement.style;names.forEach((n,i)=>r.setProperty("--"+n,v[i]));
+ r.setProperty("--onbg",custom?ink(v[0]):v[4]);r.setProperty("--onbghead",custom?ink(v[0]):v[6]);r.setProperty("--onfield",custom?readable((look.extra||{}).text,v[3]):v[4]);
+ r.colorScheme=light(v[3])>.179?"light":"dark";$("cbg").value=v[0];$("ccard").value=v[1];
+ document.querySelectorAll("[data-theme-pick]").forEach(b=>b.classList.toggle("on",b.dataset.themePick===look.theme));
+ Object.keys(PARTS).forEach(id=>{const el=$(id),c=(look.colors||{})[id];["--card","--text","--sub","--head"].forEach(n=>c?el.style.setProperty(n,n==="--card"?c:ink(c)):el.style.removeProperty(n));$("col-"+id).value=c||v[1]});
+ BOXES.forEach(id=>{const off=look.hide.includes(id);$(id).hidden=off;$("b-"+id).checked=!off});mirror()}
+// errors must stay visible even with the Messages box turned off
+function mirror(){$("alt").className=$("msg").className==="err"?"warn err":"warn";$("alt").textContent=look.hide.includes("msgbox")&&$("msg").className?$("msg").textContent:""}
+const saveLook=()=>{try{localStorage.setItem("look",JSON.stringify(look))}catch(e){}paint()};
+document.querySelectorAll("[data-theme-pick]").forEach(b=>b.onclick=()=>{look.theme=b.dataset.themePick;saveLook()});
+["cbg","ccard"].forEach(id=>$(id).oninput=()=>{const bg=$("cbg").value,card=$("ccard").value;look={...look,theme:"custom",bg,card,extra:{}};saveLook()});
+BOXES.forEach(id=>$("b-"+id).onchange=()=>{look.hide=BOXES.filter(x=>!$("b-"+x).checked);saveLook()});
+const resetBg=()=>{look={theme:"A",hide:look.hide,colors:look.colors};$("themeMsg").textContent="";saveLook()},resetBoxes=()=>{look.hide=[];delete look.colors;saveLook()};
+$("rbg").onclick=resetBg;$("rbox").onclick=resetBoxes;$("rall").onclick=()=>{resetBg();resetBoxes()};
+const PARTS={topbox:"Input",out:"Five Grids",msgbox:"Feedback",savebox:"Save This Point"};
+const HEX=/^#[0-9a-f]{6}$/i;
+const ratio=(a,b)=>{const[x,y]=[light(a),light(b)].sort((m,n)=>n-m);return(x+.05)/(y+.05)};
+// a requested text color is used only if it is readable on its background
+const readable=(want,on)=>HEX.test(want||"")&&ratio(want,on)>=4.5?want:ink(on);
+function themeFrom(text){let t;try{t=JSON.parse(text.slice(text.indexOf("{"),text.lastIndexOf("}")+1))}catch(e){t=null}
+ if(!t||!HEX.test(t.background)||!HEX.test(t.box)){$("themeMsg").textContent="Not a theme. It needs \"background\" and \"box\" colors such as #1f2a1f.";return}
+ const extra={};["title","text","subtext","field","border"].forEach(k=>{if(HEX.test(t[k]||""))extra[k]=t[k]});
+ look={...look,theme:"custom",bg:t.background,card:t.box,extra};saveLook();$("themeMsg").textContent="Theme applied. Unreadable text colors are replaced automatically."}
+const PROMPT='Make a color theme for my phone app. Style I want: [describe it here]. Reply with only this JSON, using 6-digit hex colors with readable contrast: {"background":"#000000","box":"#000000","border":"#000000","field":"#000000","title":"#000000","text":"#000000","subtext":"#000000"}';
+$("prompt").onclick=()=>copy(PROMPT,$("prompt"));
+$("themeFile").onchange=async e=>{const f=e.target.files[0];if(f)themeFrom(await f.text());e.target.value=""};
+$("applyText").onclick=()=>themeFrom($("themeText").value);
+Object.entries(PARTS).forEach(([id,name])=>{const d=document.createElement("div");d.className="opt";const l=document.createElement("label");l.textContent=name+" Color";l.htmlFor="col-"+id;
+ const i=document.createElement("input");i.type="color";i.id="col-"+id;i.oninput=()=>{look.colors={...look.colors,[id]:i.value};saveLook()};d.append(l,i);$("boxColors").append(d)});
+new MutationObserver(mirror).observe($("msg"),{childList:true,characterData:true,subtree:true,attributes:true});
+paint();
+const UNITS={"Distance":{ft:.3048,yd:.9144,m:1,ch:20.1168,km:1000,mi:1609.344,NM:1852},
+"Weight":{oz:.028349523125,lb:.45359237,kg:1,"short ton":907.18474},
+"Liquids (US)":{"fl oz":.0295735295625,qt:.946352946,L:1,gal:3.785411784},
+"Wind, speed and spread":{mph:.44704,kt:1852/3600,"km/h":1/3.6,"m/s":1,"ch/h":20.1168/3600},
+"Area":{"sq ch":404.68564224,ac:4046.8564224,ha:10000,"sq mi":2589988.110336}};
+const num=id=>{const t=$(id).value.trim();return t===""?null:Number(t)};
+const fix=x=>x!==0&&Math.abs(x)<.001?x.toPrecision(3):(+x.toFixed(3)).toLocaleString("en-US",{maximumFractionDigits:3});
+// put a border around every editable item
+function boxFields(){$("calc").querySelectorAll("label").forEach(l=>{if(l.parentElement.classList.contains("field"))return;const c=$(l.htmlFor);if(!c)return;const d=document.createElement("div");d.className="field";l.before(d);d.append(l,c)})}
+const show1=(id,on)=>{$(id).closest(".field").hidden=!on};
+function slope(){const h=num("rise"),r=num("run"),d=num("deg"),p=num("pct"),out=[];
+ if(h!==null&&r!==null){if(r<=0)out.push("Distance must be more than zero.");else{const run=r*+$("rununit").value,x=Math.abs(h)/run,t=$("ter").value;
+  const a=t==="flat"?0:x;out.push(`SLOPE: ${fix(a*100)}%${t==="flat"?" (flat)":" "+(t==="up"?"uphill":"downhill")}`,`Angle: ${fix(Math.atan(a)*180/Math.PI)}\u00B0`,`Distance along slope: ${fix(t==="flat"?run:Math.hypot(h,run))} ft`)}}
+ if(d!==null)out.push(d<0||d>=90?"Degrees must be 0 to under 90.":`${fix(d)}\u00B0 = ${fix(Math.tan(d*Math.PI/180)*100)}% slope`);
+ if(p!==null)out.push(p<0?"Percent must be 0 or more.":`${fix(p)}% slope = ${fix(Math.atan(p/100)*180/Math.PI)}\u00B0`);
+ $("slopeOut").textContent=out.join("\n")||"Enter elevation change and distance."}
+function units(){$("cunit").textContent="";Object.keys(UNITS[$("cat").value]).forEach(u=>$("cunit").add(new Option(u)));convert()}
+function convert(){const set=UNITS[$("cat").value],v=num("cval"),from=$("cunit").value;
+ $("convOut").textContent=v===null?"Enter an amount.":Object.entries(set).filter(([u])=>u!==from).map(([u,f])=>`${fix(v*set[from]/f)} ${u}`).join("\n")}
+function fuel(){const b=num("burn"),n=num("units"),h=num("have"),need=num("need"),t=$("fter").value,c=t==="flat"?0:num("fpct")??0;show1("fpct",t!=="flat");const out=[];
+ if(!(b>0)||!(n>=1))out.push("Enter a burn rate and at least one unit.");else if(c<=-100)out.push("Terrain change must be more than -100%.");else{const total=b*n*(1+c/100);out.push(`TOTAL BURN: ${fix(total)} gal/hr`);
+  if(t!=="flat"&&num("fpct")===null)out.push("No terrain change entered, so the flat burn rate is used.");
+  if(h!==null&&h>=0){const m=Math.floor(h/total*60+1e-9);out.push(`Run time: ${Math.floor(m/60)} hr ${m%60} min`)}
+  if(need!==null&&need>=0){const g=need*total;out.push(`Fuel needed for ${fix(need)} hr: ${fix(Math.ceil(g*100-1e-9)/100)} gal`);if(h!==null&&g>h)out.push(`Short by ${fix(Math.ceil((g-h)*100-1e-9)/100)} gal`)}
+  if(h!==null||need!==null)out.push("No reserve included.")}
+ $("fuelOut").textContent=out.join("\n")}
+// NWCG figures. fl = IRPG rounded psi per 100 ft; c = PMS 447 coefficient; fill = gallons per 100 ft
+const HOSE={"1\u00BD in":{c:35,fl:{20:1,30:5,60:15},fill:9},"1 in":{c:250,fl:{10:5,20:10,30:20},fill:4},"\u00BE in":{fill:2},"2\u00BD in":{},"Other":{}};
+// [name, tip in, gpm, psi]
+const NOZ=[["Forester 3/16 tip",.1875,7,50],["Forester 3/8 tip",.375,30,50],["Adjustable 1 in","",20,100],["Adjustable 1\u00BD in","",60,100],["My nozzle","","",""]];
+const PUMPS=[["Type 3 engine",[[150,250]],500],["Type 4 engine",[[50,100]],750],["Type 5 engine",[[50,100]],400],["Type 6 engine",[[50,100]],150],["Type 7 engine",[[10,100]],50],["Type 1 engine",[[1000,150]],300],["Type 2 engine",[[500,150]],300],["High pressure portable pump",[[78,100],[65,150],[32,250],[18,300]],""],["My pump",null,""]];
+let segId=0;
+function addSeg(){const d=document.createElement("div");d.className="card seg";const n=++segId;
+ const field=(text,el,key)=>{const l=document.createElement("label");l.textContent=text;el.id=key+"-"+n;l.htmlFor=el.id;el.dataset.k=key;d.append(l,el);return el};
+ const size=document.createElement("select");Object.keys(HOSE).forEach(k=>size.add(new Option(k)));field("Hose Size",size,"size");
+ const inp=v=>{const i=document.createElement("input");i.type="number";i.inputMode="decimal";i.value=v;return i};
+ field("Length Of Each Hose (ft)",inp(100),"len");field("Quantity Of Hoses",inp(1),"qty");field("Flow In This Hose (gpm, blank = all nozzles)",inp(""),"gpm");field("My Friction Loss Per 100 ft, One Line (optional)",inp(""),"own");
+ const lay=document.createElement("select");lay.add(new Option("Single line","1"));lay.add(new Option("Two parallel lines","4"));field("Lay",lay,"par");
+ const ter=document.createElement("select");terrain(ter);field("Terrain For This Hose",ter,"ter");field("Rise Or Drop Over This Hose (ft)",inp(""),"el");
+ const rm=document.createElement("button");rm.textContent="Remove";rm.onclick=()=>{d.remove();pumpCalc()};d.append(rm);$("segs").append(d);boxFields()}
+function terrain(s){[["flat","Flat"],["up","Uphill"],["down","Downhill"]].forEach(([v,t])=>s.add(new Option(t,v)))}
+const sign={flat:0,up:1,down:-1};
+function pumpCalc(){const src=$("src").value;show1("nel",$("nter").value!=="flat");show1("tank",src==="tank");show1("lift",src==="below");show1("siteel",src==="below");
+ document.querySelectorAll(".seg").forEach(s=>{s.querySelector("[data-k=el]").closest(".field").hidden=s.querySelector("[data-k=ter]").value==="flat"});
+ const out=t=>$("pumpOut").textContent=t,g=num("ngpm"),np=num("npsi"),cnt=num("ncount"),ap=num("apps")??0,al=num("appl")??0;
+ if(!(g>0)||np===null||!(np>=0)||!(cnt>=1))return out("Enter nozzle flow, pressure and count.");
+ const total=g*cnt,segs=[...document.querySelectorAll(".seg")];if(!segs.length)return out("Add at least one hose.");
+ let fl=0,fill=0,net=0,feet=0,unknownFill=false;const notes=[],nter=$("nter").value;
+ if(ap<0||al<0)return out("Appliances can't be negative.");
+ if(nter!=="flat"){const e=num("nel");if(!(e>=0))return out("Enter the nozzle rise or drop in ft, as a positive number.");net+=sign[nter]*e}
+ for(const [i,s] of segs.entries()){const v=k=>s.querySelector(`[data-k=${k}]`).value,size=v("size"),h=HOSE[size],len=Number(v("len")),qty=Number(v("qty")),q=v("gpm")===""?total:Number(v("gpm")),lines=v("par")==="4"?2:1,div=lines===2?4:1,ter=v("ter");
+  if(!(len>0)||!(qty>0)||!(q>0))return out(`Hose ${i+1}: enter a length, quantity and flow above zero.`);
+  const L=len*qty;let per,from;
+  if(v("own")!==""){per=Number(v("own"));from="your figure";if(!(per>=0))return out(`Hose ${i+1}: friction loss can't be negative.`)}
+  else if(h.fl&&h.fl[q]!==undefined){per=h.fl[q];from="IRPG"}
+  else if(h.c){per=h.c*(q/100)**2;from="PMS 447"}
+  else return out(`Hose ${i+1}: no NWCG figure loaded for ${size} hose. Enter your friction loss per 100 ft.`);
+  if(ter!=="flat"){if(v("el")===""||!(Number(v("el"))>=0))return out(`Hose ${i+1}: enter the rise or drop in ft, as a positive number.`);net+=sign[ter]*Number(v("el"))}
+  const loss=per/div*L/100;fl+=loss;feet+=L;notes.push(`Hose ${i+1}: ${fix(L)} ft of ${size}, ${fix(q)} gpm, ${fix(loss)} psi friction (${from})`);
+  if(h.fill)fill+=h.fill*L/100*lines;else unknownFill=true}
+ const head=net*.5,app=ap*al,raw=np+fl+head+app,pdp=Math.max(0,Math.ceil(raw-1e-9));
+ const res=[`PUMP PRESSURE: ${pdp} psi`,`TOTAL FLOW: ${fix(total)} gpm`,`Total friction loss: ${fix(fl)} psi`,`Total hose on path: ${fix(feet)} ft`,`${fix(np)} nozzle + ${fix(fl)} friction ${head<0?"\u2212":"+"} ${fix(Math.abs(head))} elevation + ${fix(app)} appliances`,...notes];
+ if(raw<0)res.push("WARNING: gravity gives more than the nozzle pressure you entered. Pressure at the nozzle will be higher.");
+ const pick=PUMPS.find(p=>p[0]===$("pump").value),pts2=pick[1]||[[num("pgpm"),num("ppsi")]];
+ if(pts2[0][0]>0&&pts2[0][1]>0){const hit=pts2.find(([,p])=>p>=pdp);
+  if(!hit)res.push("WARNING: pressure is above the listed rating for this pump.");
+  else if(total>hit[0])res.push(`WARNING: flow is above the ${hit[0]} gpm listed at ${hit[1]} psi.`);
+  else res.push(`Within the listed ${hit[0]} gpm at ${hit[1]} psi.`)}
+ if(fill)res.push(`Water to fill hose: ${fix(fill)} gal`+(unknownFill?" (some sizes not counted)":""));
+ if(src==="tank"){const tank=num("tank");if(tank>0){const left=tank-fill;res.push(left>0?`Tank lasts about ${fix(Math.floor(left/total*10)/10)} min after filling hose, no resupply.`:"WARNING: the hose holds as much as the tank or more.")}}
+ if(src==="below"){const lift=num("lift"),alt=Math.max(0,num("siteel")??0),max=22-alt/1000;
+  res.push(`Draft limit (IRPG): about ${fix(max)} ft`+(num("siteel")===null?" at sea level. Enter site elevation.":""));if(lift!==null&&lift>max)res.push("WARNING: suction lift is past the draft limit.")}
+ out(res.join("\n"))}
+function setNoz(){const n=NOZ[$("noz").selectedIndex];$("tip").value=n[1];$("ngpm").value=n[2];$("npsi").value=n[3]}
+function tipFlow(){const d=num("tip"),p=num("npsi");if(d>0&&p>=0&&p!==null)$("ngpm").value=(30*d*d*Math.sqrt(p)).toFixed(1)}
+function setPump(){const p=PUMPS.find(x=>x[0]===$("pump").value),custom=!p[1];$("tank").value=p[2];
+ $("pgpm").value=custom?"":p[1][0][0];$("ppsi").value=custom?"":p[1][0][1];$("pgpm").readOnly=$("ppsi").readOnly=!custom}
+document.querySelectorAll("select.ter").forEach(terrain);
+Object.keys(UNITS).forEach(k=>$("cat").add(new Option(k)));NOZ.forEach(n=>$("noz").add(new Option(n[0])));PUMPS.forEach(p=>$("pump").add(new Option(p[0])));
+boxFields();$("run").closest(".field").append($("rununit"));
+$("noz").selectedIndex=1;setNoz();setPump();addSeg();
+$("noz").onchange=setNoz;$("pump").onchange=setPump;$("addseg").onclick=()=>{addSeg();pumpCalc()};
+$("tip").oninput=()=>{$("noz").selectedIndex=NOZ.length-1;tipFlow()};
+$("npsi").oninput=()=>{if($("tip").value)tipFlow()};
+$("ngpm").oninput=()=>{$("tip").value="";$("noz").selectedIndex=NOZ.length-1};
+$("kind").onchange=()=>{if($("kind").value==="Portable pump"){if(!$("burn").value)$("burn").value="1.2"}else if($("burn").value==="1.2")$("burn").value="";fuel()};
+for(const [id,fn] of [["c-pump",pumpCalc],["c-slope",slope],["c-fuel",fuel]]){$(id).addEventListener("input",fn);$(id).addEventListener("change",fn)}
+$("cat").onchange=units;$("cunit").onchange=$("cval").oninput=convert;
+document.querySelectorAll("[data-calc]").forEach(b=>b.onclick=()=>["pump","slope","conv","fuel"].forEach(k=>$("c-"+k).hidden=k!==b.dataset.calc));
+pumpCalc();slope();units();fuel();
+// ---- v2.4: field tools (IRPG 2025, PMS 510, PMS 200, FS airtanker standards, maker specs) ----
+(()=>{
+const calc=$("calc"),nav=calc.querySelector("[data-calc]").parentElement;
+const el=(t,a={},...k)=>{const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e};
+const inp=(id,v="")=>el("input",{type:"number",inputMode:"decimal",id,value:v});
+const sel=(id,opts)=>{const s=el("select",{id});opts.forEach(o=>s.add(new Option(o)));return s};
+const group=(title,...pairs)=>{const g=el("div",{className:"group"},el("h2",{textContent:title}));for(const [t,c] of pairs)g.append(el("label",{textContent:t,htmlFor:c.id}),c);return g};
+const card=(id,title,formula,...k)=>{const c=el("div",{className:"card center",id:"c-"+id,hidden:true},el("h2",{textContent:title}));
+ if(formula)c.append(el("div",{className:"formula",textContent:formula}));c.append(...k);calc.append(c);return c};
+const result=id=>{const r=el("div",{className:"result",id});r.setAttribute("role","status");return r};
+const live=(c,fn)=>{c.addEventListener("input",fn);c.addEventListener("change",fn)};
+const say=(id,a)=>$(id).textContent=a.join("\n");
+const lines=a=>el("div",{className:"formula",textContent:a.join("\n")});
+const ref=(title,a)=>el("details",{className:"group"},el("summary",{textContent:title}),lines(a));
+
+// optional site conditions, shared by every tool
+const cond=el("div",{className:"card center",id:"cond"},group("Site Conditions (optional)",["Elevation (ft)",inp("celev")],["Temperature (\u00B0F)",inp("ctemp")]),el("div",{className:"formula",id:"condOut"}));
+nav.closest(".card").after(cond);
+function density(){const e=num("celev"),f=num("ctemp");if(e===null||f===null)return null;return Math.round((e+118.8*((f-32)*5/9-(15-1.98*e/1000)))/100)*100}
+function conditions(){const e=num("celev"),d=density(),o=[];
+ if(d!==null)o.push(`Density altitude: about ${d.toLocaleString("en-US")} ft (estimate)`);
+ else o.push("Leave blank if unknown. Everything still calculates.");
+ if(e!==null||num("ctemp")!==null)o.push("Used for density altitude and draft lift. Burn rates, safety zones and hose friction are NOT adjusted.");
+ say("condOut",o);
+ if(e!==null&&$("siteel")){$("siteel").value=e;pumpCalc()}
+ payload();heli()}
+live(cond,conditions);
+
+// safety zone
+const sz=card("safety","Safety Zone","IRPG\nSeparation distance = 4 \u00D7 max continuous flame height\nArea = \u03C0 \u00D7 distance\u00B2 \u00F7 43,560\nFlat ground, no wind, radiant heat only",
+ group("Fire",["Flame Height (ft)",inp("szf")]),group("Wind And Slope",["Wind Speed (mph)",inp("szw")],["Slope (%)",inp("szs")]),result("szOut"),
+ ref("IRPG Table (3-person engine crew)",["10 ft flame: 40 ft, 1/10 ac","20 ft flame: 80 ft, 1/2 ac","50 ft flame: 200 ft, 3 ac","100 ft flame: 400 ft, 12 ac","200 ft flame: 800 ft, 46 ac"]));
+function safety(){const f=num("szf"),w=num("szw"),s=num("szs");if(!(f>0))return say("szOut",["Enter flame height."]);
+ const d=4*f,ac=Math.PI*d*d/43560,o=[`SEPARATION DISTANCE: ${fix(d)} ft (radius to nearest fuels)`,`Clear circle: ${fix(2*d)} ft across`,`Area: ${ac<10?ac.toFixed(2):Math.round(ac)} ac`];
+ if(w>10||s>20)o.push("WARNING: wind over 10 mph or slope over 20%. These figures are too small. IRPG says the zone may need to be MORE than double.");
+ else o.push("Downwind or upslope of the fire needs more distance.");
+ say("szOut",o)}
+live(sz,safety);
+
+// helispot
+const HELI={"Type 1":{pad:30,circ:110,sep:185,gap:75,load:5000,seat:"15+",water:700},"Type 2":{pad:20,circ:90,sep:140,gap:50,load:2500,seat:"9-14",water:300},"Type 3":{pad:15,circ:75,sep:110,gap:35,load:1200,seat:"4-8",water:100}};
+const hs=card("spot","Helispot And Landing Area","IRPG and PMS 510\nSafety circle is at least 1.5 \u00D7 rotor diameter\nPad slope no more than 9:1 (6\u00B0, 11%)\nNothing over 18 in high in the area",
+ group("Pick A Helicopter",["Helicopter Type",sel("hstype",Object.keys(HELI))]),result("hsOut"),
+ group("Or Check Your Spot",["Safety Circle You Cleared (ft across)",inp("hsc")],["Touchdown Pad (ft, shortest side)",inp("hsp")],["Pad Slope (%)",inp("hss")]),result("fitOut"),
+ ref("Approach And Departure",["Path about 300 ft long, sloping down and away","Width: at least the safety circle diameter; 20\u00B0 spread is safer","Obstacle limit from circle edge: 10 ft high at 80 ft, 20 ft at 160 ft, 30 ft at 240 ft, 40 ft at 320 ft"]),
+ ref("Helispot Checks",["40 BC fire extinguisher (20 lb)","Remove loose debris and control dust","No smoking within 50 ft of aircraft","Paracargo drop site: about 1 ac; camps 600 ft or more from target"]));
+function heli(){const h=HELI[$("hstype").value],d=density();const o=[`Safety circle: ${h.circ} ft across`,`Touchdown pad: ${h.pad} \u00D7 ${h.pad} ft, clear and level`,`Pad to pad: ${h.sep} ft`,`Circle edge to circle edge: ${h.gap} ft`,`Allowable payload: ${h.load.toLocaleString("en-US")} lb (at 59\u00B0F, sea level)`,`Passenger seats: ${h.seat}`,`Water or retardant: ${h.water} gal`];
+ if(d!==null&&d>0)o.push(`At about ${d.toLocaleString("en-US")} ft density altitude, expect LESS lift. The pilot's load calculation governs.`);say("hsOut",o);
+ const c=num("hsc"),p=num("hsp"),s=num("hss");if(c===null||p===null)return say("fitOut",["Enter your circle and pad size."]);
+ if(s!==null&&s>11)return say("fitOut",["DOES NOT MEET: pad slope is over 11%."]);
+ const fit=Object.entries(HELI).filter(([,v])=>c>=v.circ&&p>=v.pad).map(([k])=>k);
+ say("fitOut",[fit.length?`MEETS MINIMUMS FOR: ${fit.join(", ")}`:"DOES NOT MEET any type. Type 3 needs a 75 ft circle and 15 \u00D7 15 ft pad.",s===null?"Slope not checked.":"Slope OK.","Also check obstacles and the approach path."])}
+live(hs,heli);
+
+// longline and sling loads
+const WT=[["Cargo net 12\u00D712 ft",20],["Cargo net 20\u00D720 ft",45],["Fish net",5],["Cargo hook",35],["Lead line 12 ft",10],["Long line 50 ft",30],["Swivel",5],["Cubee water 5 gal",45],["Canteen 1 gal",10],["MRE case",25],["Jerry can fuel 5 gal",45],["Dolmar full",15],["Drip torch full",15],["Fusee case",36],["Chainsaw",25],["Hand tool",8],["Backpack pump full",45],["Hose 1\u00BD in, 100 ft",23],["Hose 1 in, 100 ft",11],["Hose \u00BE in, 1,000 ft case",30],["Suction hose 8 ft",10],["Mark 3 pump with kit",150],["Stokes with backboard",40],["Trauma bag",35]];
+const wtg=el("div",{className:"group"},el("h2",{textContent:"Load Items (quantity)"}));
+WT.forEach(([n,w],i)=>{const q=inp("wt"+i);wtg.append(el("label",{textContent:`${n} (${w} lb)`,htmlFor:q.id}),q)});
+const ll=card("sling","Longline And Sling Load","Total = item weight (IRPG) \u00D7 quantity\nPlanning total only. The helicopter manifest and pilot's load calculation govern.",
+ group("Limits",["Helicopter Type",sel("sltype",Object.keys(HELI))],["Net / Lead Line / Swivel Rating (lb)",sel("slrate",["3000","6000","300"])],["Other Weight (lb)",inp("slx")]),wtg,result("slOut"),
+ ref("Sling Gear (PMS 510)",["Square nets: 12\u00D712 ft = 3,000 lb; 15\u00D715 ft = 6,000 lb","Round nets: 12 ft = 3,000 lb; 15 ft = 6,000 lb","Lightweight synthetic net (10-12 ft): 300 lb max","Lead lines and swivels: rated 3,000 or 6,000 lb","Standard lead line: 12 ft","No unstamped swivels; no aluminum-swaged lead lines","Longline sections: 50 ft or longer; bucket longline at least 50 ft"]),
+ ref("Longline Site",["Mark the drop spot with a large X; swivel on the hook (IRPG)","Rotor clearance = the safety circle for that helicopter type","Obstacle within \u00BD rotor diameter of the rotor circle: pilot may need a longer line","No slope or wind limit found in the sections read"]));
+function payload(){if(!$("sltype"))return;let t=num("slx")??0;WT.forEach(([,w],i)=>t+=w*Math.max(0,num("wt"+i)??0));
+ const h=HELI[$("sltype").value],rate=+$("slrate").value,o=[`TOTAL LOAD: ${fix(t)} lb`,`${$("sltype").value} payload: ${h.load.toLocaleString("en-US")} lb. Gear rating: ${rate.toLocaleString("en-US")} lb.`];
+ if(t>h.load)o.push(`WARNING: ${fix(t-h.load)} lb over the ${$("sltype").value} payload.`);if(t>rate)o.push(`WARNING: ${fix(t-rate)} lb over the gear rating.`);
+ if(t<=h.load&&t<=rate)o.push("Under both listed limits.");if(density()>0)o.push("High density altitude lowers real payload.");say("slOut",o)}
+live(ll,payload);
+
+// aircraft
+const BURN={"Bell 206B-III":27,"Bell 206L-4":38,"Bell 407":44,"Airbus AS-350B-3 (A-Star)":50,"Airbus EC 130-B4":53,"MD 500D/E":28,"MD 530F":34,"Bell 205A-1++":90,"Bell 210":90,"Bell 212 / 212HP":100,"Bell 412":110,"Kaman K-1200 (K-MAX)":86,"Leonardo AW 139":129,"Bell 214B":160,"Sikorsky S-70 / UH-60":160,"Sikorsky S-61 / H-3":170,"Boeing CH-47":405,"Sikorsky S-64E / CH-54A":506,"Sikorsky S-64F / CH-54B":522};
+const TANK={"DC-10 (VLAT)":[9400,380],"C-130":[4000,300],"Boeing 737":[4000,430],"BAe-146":[3000,340],"RJ85":[3000,340],"MD-87":[3000,320],"C-130 MAFFS":[3000,300],"Q400":[2640,365]};
+const av=card("air","Aircraft","Flight time = fuel on board \u00F7 burn rate (no reserve)\nTransit time = distance \u00F7 speed",
+ group("Helicopter Fuel Time",["Helicopter Model",sel("avm",Object.keys(BURN))],["Fuel On Board (gal), from pilot",inp("avf")]),result("avOut"),
+ group("Airtanker",["Airtanker Model",sel("atm",Object.keys(TANK))],["Distance To Fire (NM)",inp("atd")]),result("atOut"),
+ ref("Airtanker Classes (gal)",["VLAT: over 6,000 (DC-10)","Type 1: 3,000-5,999 (BAe-146, RJ85, MD-87, C-130, 737)","Type 2: 1,800-2,999 (Q400, CV-580, P-3)","Type 3: 800-1,799 (S-2T, AT-802F)","Type 4: up to 799 (Thrush, M18T)"]),
+ ref("Minimum Drop Height",["SEAT: 60 ft above vegetation (90 ft optimum)","LAT: 150 ft","VLAT: 200 ft","Water scooper (CL 215/415): 150 ft"]),
+ ref("Helicopter Type Examples (PMS 200)",["Type 1: CH-47, CH-54","Type 2: Bell 204, 205A1++, 212HP","Type 3: Bell 407, A-Star B3"]));
+function air(){const m=$("avm").value,b=BURN[m],f=num("avf"),o=[`Listed burn: ${b} gal/hr`];
+ if(f>0){const mn=Math.floor(f/b*60);o.push(`FLIGHT TIME: ${Math.floor(mn/60)} hr ${mn%60} min, no reserve`)}else o.push("Enter fuel on board for flight time.");say("avOut",o);
+ const [g,k]=TANK[$("atm").value],d=num("atd"),a=[`Retardant: ${g.toLocaleString("en-US")} gal`,`Cruise on fire response: about ${k} kt`];
+ if(d>0)a.push(`ONE-WAY TRANSIT: about ${Math.round(d/k*60)} min (cruise only)`);say("atOut",a)}
+live(av,air);
+
+// conversions: add and subtract mixed units
+const mx=group("Add Or Subtract Units",["Category",sel("mxcat",Object.keys(UNITS))],["Answer In",sel("mxto",[])]),rows=el("div",{id:"mxrows"});
+const addBtn=el("button",{type:"button",id:"mxadd",textContent:"Add Another"});mx.append(rows,addBtn);$("c-conv").append(mx,result("mxOut"));
+let n=0;
+function addRow(u){const i=++n,set=Object.keys(UNITS[$("mxcat").value]),r=el("div",{className:"field mxrow"});
+ const op=sel("mxop"+i,["+","\u2212"]),v=inp("mxv"+i,""),s=sel("mxu"+i,set);if(u)s.value=u;op.setAttribute("aria-label","Add or subtract");v.setAttribute("aria-label","Amount");s.setAttribute("aria-label","Unit");r.append(op,v,s);rows.append(r)}
+function mixReset(){const set=Object.keys(UNITS[$("mxcat").value]);rows.textContent="";$("mxto").textContent="";set.forEach(u=>$("mxto").add(new Option(u)));
+ if($("mxcat").value==="Distance"){addRow("ch");addRow("mi");$("mxto").value="ch"}else{addRow(set[0]);addRow(set[1])}mix()}
+function mix(){const set=UNITS[$("mxcat").value];let t=0,any=false;rows.querySelectorAll(".mxrow").forEach(r=>{const [op,s]=r.querySelectorAll("select"),v=r.querySelector("input").value;if(v!==""){any=true;t+=(op.value==="+"?1:-1)*Number(v)*set[s.value]}});
+ const to=$("mxto").value;say("mxOut",any?[`${fix(t/set[to])} ${to}`,...Object.keys(set).filter(u=>u!==to).map(u=>`${fix(t/set[u])} ${u}`)]:["Enter amounts. Example: 1 ch + 6 mi."])}
+addBtn.onclick=()=>{addRow();mix()};mx.addEventListener("input",mix);mx.addEventListener("change",e=>e.target.id==="mxcat"?mixReset():mix());
+
+// fuel presets and mix
+const tank=oz=>+(oz/128/0.75).toFixed(2);
+const PRE=[["My own burn rate","",""],["Mark 3 pump (maker: 1.3 gal/hr)",1.3,"Waterax"],["High pressure pump (IRPG: 1.2 gal/hr)",1.2,"IRPG"],["Mini-Striker pump (maker: 0.24 gal/hr)",.24,"Waterax"],["Honda EU2200i, full load (0.30)",.3,"Honda: 0.95 gal lasts 3.2 hr"],["Honda EU2200i, 1/4 load (0.12)",.12,"Honda: 0.95 gal lasts 8.1 hr"],
+ ...[["MS 261",13.5],["MS 362",20.3],["MS 400",20.3],["MS 462",24.3],["MS 500i",26.5],["MS 661",28.7]].map(([m,oz])=>[`Stihl ${m} saw (estimate)`,tank(oz),`ESTIMATE: ${oz} fl oz tank used every 45 min. The 45 min is my assumption, not a published figure. Time your own saw.`])];
+const fc=$("c-fuel"),pre=group("Preset And Fuel Type",["Equipment Preset",sel("fpre",PRE.map(p=>p[0]))],["Fuel Type",sel("ftype",["Gasoline","Diesel","Mix 50:1","Mix 24:1"])]);
+fc.querySelector(".group").before(pre,el("div",{className:"formula",id:"fnote"}));
+$("kind").closest(".group").after(result("oilOut"));
+function fuelExtra(){const p=PRE[$("fpre").selectedIndex],t=$("ftype").value,o=[];
+ say("fnote",[p[2]?"Source: "+p[2]:"Enter the rate from your manual or logs. No diesel engine or vehicle rate is preloaded."]);
+ const r=t==="Mix 50:1"?50:t==="Mix 24:1"?24:0,g=num("need")>0&&num("burn")>0?num("need")*num("burn")*(num("units")||1)*(1+($("fter").value==="flat"?0:num("fpct")??0)/100):num("have");
+ if(!r)o.push(`${t}: no mixing oil.`);else if(g>0)o.push(`Oil for ${fix(g)} gal at ${r}:1: ${fix(g*128/r)} fl oz`);else o.push("Enter fuel on hand or hours needed to get oil amount.");
+ o.push("IRPG mix: high pressure pumps 24:1; two-stroke lightweight pumps and Stihl/Husqvarna saws 50:1.");
+ if($("fpre").value.startsWith("Mark 3"))o.push("CONFLICT: Waterax lists 50:1 for the Mark 3, IRPG lists 24:1 for high pressure pumps. Confirm with your unit.");
+ say("oilOut",o)}
+$("fpre").onchange=()=>{const p=PRE[$("fpre").selectedIndex];$("burn").value=p[1];const s=$("fpre").value;
+ if(/saw/.test(s)){$("kind").value="Chainsaw";$("ftype").value="Mix 50:1"}else if(/Mark 3|High pressure/.test(s)){$("kind").value="Portable pump";$("ftype").value="Mix 24:1"}else if(/Mini/.test(s)){$("kind").value="Portable pump";$("ftype").value="Gasoline"}else if(/Honda/.test(s)){$("kind").value="Generator";$("ftype").value="Gasoline"}fuel();fuelExtra()};
+$("burn").addEventListener("input",()=>{$("fpre").selectedIndex=0});
+fc.addEventListener("input",fuelExtra);fc.addEventListener("change",fuelExtra);
+
+// portable pumps in the hose calculator
+[["Mark 3 portable pump",[[78,100],[65,150],[38,250]],""],["Mini-Striker portable pump",[[68,25],[42,50],[12,75]],""]].forEach(p=>{PUMPS.splice(PUMPS.length-1,0,p);$("pump").add(new Option(p[0]),$("pump").options[$("pump").options.length-1])});
+
+// pocket reference
+card("ref","Pocket Reference","",
+ ref("Weights (lb)",WT.map(([n,w])=>`${n}: ${w}`)),
+ ref("Engine Typing (tank gal / gpm @ psi / crew)",["Type 1: 300 / 1,000 @ 150 / 4","Type 2: 300 / 500 @ 150 / 3","Type 3: 500 / 150 @ 250 / 3","Type 4: 750 / 50 @ 100 / 2","Type 5: 400 / 50 @ 100 / 2","Type 6: 150 / 50 @ 100 / 2","Type 7: 50 / 10 @ 100 / 2"]),
+ ref("Engine Hose Carried (ft)",["Type 1: 1,200 of 2\u00BD in, 500 of 1\u00BD in","Type 2: 1,000 of 2\u00BD in, 500 of 1\u00BD in","Type 3: 1,000 of 1\u00BD in, 500 of 1 in","Types 4-6: 300 of 1\u00BD in, 300 of 1 in","Type 7: 200 of 1 in"]),
+ ref("Water Tenders (tank gal / gpm @ psi / crew)",["S1: 4,000 / 300 @ 50 / 1, refill 30 min max","S2: 2,500 / 200 @ 50 / 1, refill 20 min max","S3: 1,000 / 200 @ 50 / 1, refill 15 min max","T1: 2,000 / 250 @ 150 / 2","T2: 1,000 / 250 @ 150 / 2"]),
+ ref("Water Delivery",["Forester 3/16 in: 7 gpm; 3/8 in: 30 gpm (both at 50 psi)","Adjustable 1 in: 20 gpm; 1\u00BD in: 60 gpm (both at 100 psi)","1 in hose psi/100 ft: 10 gpm 5, 20 gpm 10, 30 gpm 20","1\u00BD in hose psi/100 ft: 20 gpm 1, 30 gpm 5, 60 gpm 15","Head: 1 psi per 2 ft","Fill per 100 ft: \u00BE in 2 gal, 1 in 4 gal, 1\u00BD in 9 gal","Draft: 22 ft at sea level, 14 ft at 8,000 ft","Parallel lay: \u00BC the friction loss"]),
+ ref("High Pressure Pump",["Max 360-380 psi; 60 lb max; about 1.2 gal/hr","Minimum: 78 gpm @ 100, 65 @ 150, 32 @ 250, 18 @ 300"]),
+ ref("Dozers (net HP / min base weight)",["Type 1: over 240 / 60,000 lb","Type 2: 150-250 / 35,000 lb","Type 3: 99-165 / 20,000 lb","Type 4: 50-110 / 10,000 lb","Stay 100 ft in front, 50 ft behind; in timber 2\u00BD \u00D7 canopy height"]),
+ ref("Fire Size Class (ac)",["A: up to \u00BC","B: \u00BC to 10","C: 10 to 99","D: 100 to 299","E: 300 to 999","F: 1,000 to 4,999","G: 5,000+"]),
+ ref("Average Perimeter (ac = ch)",["1=17, 2=24, 3=29, 4=34, 5=38","7=45, 10=53, 15=65, 20=75, 25=85","30=90, 40=105, 50=120, 75=150, 100=170","150=200, 200=240, 300=300, 400=350, 500=375","600=425, 700=450, 800=475, 900=500, 1,000=525"]),
+ ref("Winds (mph)",["Thunderstorm outflow: 25-35, can top 60","Frontal: 20-30, can top 50","Foehn: 20-60, can top 90","Low-level jet: 25-45","Whirlwind: 50+","Glacier: 30-50","Upslope 3-8; upvalley 10-15; downslope 2-5; downvalley 5-10","Sea breeze 10-20; land breeze 3-10"]));
+
+[["safety","Safety Zone"],["spot","Helispot"],["sling","Sling Loads"],["air","Aircraft"],["ref","Pocket Reference"]].forEach(([k,t])=>nav.append(el("button",{type:"button",textContent:t,onclick:()=>{}})),0);
+[...nav.children].slice(4).forEach((b,i)=>b.dataset.calc=["safety","spot","sling","air","ref"][i]);
+const KEYS=["pump","slope","conv","fuel","safety","spot","sling","air","ref"];
+nav.querySelectorAll("[data-calc]").forEach(b=>b.onclick=()=>KEYS.forEach(k=>$("c-"+k).hidden=k!==b.dataset.calc));
+boxFields();mixReset();safety();air();conditions();fuelExtra();
+})();
+$("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
+blank();list(ALL);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
 </script></body></html>
