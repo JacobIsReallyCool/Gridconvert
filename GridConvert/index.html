@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v4.1</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v4.2</small>
 
 <script>
 // WGS84 only
@@ -635,7 +635,7 @@ const pstatus=el("div",{className:"formula",id:"pstatus"}),pview=el("div",{id:"p
 const pregion=sel("preg",PREG.map(([n,k])=>[k,n])),ptype=sel("ptype",["All Types","Tree","Shrub","Grass","Other"]),pplant=sel("pplant",[]);
 const pget=el("button",{type:"button",id:"pget"}),pall=el("button",{type:"button",id:"pall",textContent:"Download All Regions"}),pdel=el("button",{type:"button",id:"pdel",textContent:"Delete This Download"});
 const pfind=txt("pfind"),ppick=group("Pick A Plant",field("Search By Name",pfind),field("Type",ptype),field("Plant",pplant));
-card("plant","Plant Guide",["Pick your fire region and download it while you have internet/phone service.","After that it works offline. Data: USDA PLANTS. Photos: Wikimedia Commons.","Test version: most photos are not added yet. Do not rely on this alone to identify a plant."],
+card("plant","Plant Guide",["Pick your fire region and download it while you have internet/phone service.","After that it works offline. Data: USDA PLANTS. Photos: Wikimedia Commons.","Test version: most photos are not added yet. Use the buttons under a plant to see it online. Do not rely on this alone to identify a plant."],
  group("Fire Region",field("Region",pregion),pget,pall,pstatus,pdel),ppick,pview);
 let pdbP=null;const mem={};
 const pdb=()=>pdbP||(pdbP=new Promise((ok,no)=>{const r=indexedDB.open("gridplants",1);r.onupgradeneeded=()=>r.result.createObjectStore("regions");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
@@ -662,6 +662,8 @@ function pdraw(){pview.textContent="";const p=pshown.find(x=>x.s===pplant.value)
  const g=group(p.common,el("div",{textContent:p.sci}),el("div",{textContent:`${p.type} \u00B7 ${p.native}`}));
  if(p.warn)g.append(el("div",{className:"pwarn",textContent:p.warn}));
  g.append(pfig("Whole Plant",p.hab),pfig("Leaves, Needles Or Fuel",p.fol));
+ const out=(text,href)=>el("a",{className:"plink",href,target:"_blank",rel:"noopener",textContent:text});
+ g.append(el("div",{className:"plinks"},out("USDA Plant Page","https://plants.usda.gov/plant-profile/"+encodeURIComponent(p.s)),out("More Photos Online","https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search="+encodeURIComponent('"'+p.sci.split(" ").slice(0,2).join(" ")+'"'))),el("div",{className:"pcredit",textContent:"These two buttons need internet/phone service. Online photos are posted by the public and are not checked."}));
  const facts=el("div");p.facts.forEach(([a,b])=>facts.append(el("div",{className:"pfact"},el("span",{textContent:a}),el("span",{textContent:b}))));
  if(p.fire)facts.append(el("div",{className:"pcredit",textContent:"USDA: Fire Resistant is about resisting burning. Fire Tolerance is the ability to resprout or come back after fire."}));
  else facts.prepend(el("div",{textContent:"USDA lists no fire characteristics for this plant."}));
@@ -999,6 +1001,7 @@ const wipe=el("button",{type:"button",id:"wclear",textContent:"Start A New Repor
 sure(wipe,()=>{fill({...start});save()});
 $("wsave").after(wipe);
 })();
+document.head.append(el("style",{textContent:".plinks{display:flex;gap:8px;margin:8px 0}.plink{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px;border:1px solid #888;border-radius:10px;color:inherit;text-decoration:none;font-weight:600}"}));
 })();
 $("fmt").add(new Option("All Five Formats",""));NAMES.forEach(k=>$("fmt").add(new Option(k.replace(/\b[a-z]/g,c=>c.toUpperCase()),k)));
 blank();list(ALL);
