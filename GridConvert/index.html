@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v4.2</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v4.3</small>
 
 <script>
 // WGS84 only
@@ -1019,6 +1019,86 @@ async function update(){if(checking||!navigator.onLine||document.visibilityState
  catch(e){}finally{checking=false}}
 update();document.addEventListener("visibilitychange",update);addEventListener("online",update)}
 
+/* ---------- send feedback: anonymous unless the person types a name; waits on the phone until there is service ---------- */
+// url = the Google Form "formResponse" address; f = the form's entry numbers.
+window.FEEDBACK={url:"https://docs.google.com/forms/d/e/1FAIpQLSetBa0I78p2_DzYMrIcwTb2_vIxtnn8I_yqmF9BOcZ6m4Dzww/formResponse",f:{area:"entry.1693002416",part:"entry.778760404",problem:"entry.609453013",details:"entry.208918573",contact:"entry.1864114721",version:"entry.36198543"}};
+(()=>{
+const el=(t,a={},...k)=>{const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e};
+const AREAS={
+"Grid Conversion":["Lat Long","UTM","MGRS Or USNG","Address Lookup","Paste, Clear Or Copy","Other"],
+"Saved Points And Folders":["Saving A Point","Folders","Export GPX, KML Or CSV","Import","Other"],
+"Aircraft":["Fuel And Flight Time","Payload Or Weights","Aircraft Missing From List","Other"],
+"Conversions":["Unit Conversion","Fuel Mix","Other"],
+"ERC And BI":["Inputs","Answer","Other"],
+"Fuel Run Time":["Saws","Pumps Or Generators","Mix Ratio","Other"],
+"Helispot":["Size And Type","Slope","Density Altitude","Other"],
+"Pumps And Hoses":["Pump Pressure","Friction Loss","Nozzles And Tips","Hose Lays","Pump Or Engine List","Other"],
+"Safety Zone":["Size Answer","Wind And Slope","Other"],
+"Sling Loads":["Item Weights","Payload Total","Other"],
+"Slope":["Inputs","Answer","Other"],
+"Weather Report":["Humidity And Dew Point","Fuel Moisture","PIG","Saved Reports","Other"],
+"Plant Guide":["Plant Information","Photos","Download","Plant Missing From List","Other"],
+"Pocket Reference And IRPG Pages":["Pocket Reference","IRPG Pages","Other"],
+"Settings":["Colors And Theme","Boxes On Main Screen","Back Up And Restore","Sources","Instructions","Other"],
+"Whole App":["Offline Use","Updates","Speed","Text Size Or Layout","Other"]};
+const KINDS=["Wrong Answer Or Number","Does Not Work","Hard To Read Or Use","Something Is Missing","Wording Or Source Is Wrong","New Idea","Other"];
+const KEY="fbqueue",MAX=20;
+const waiting=()=>{try{const q=JSON.parse(localStorage.getItem(KEY));return Array.isArray(q)?q:[]}catch(e){return[]}};
+const keep=q=>{try{localStorage.setItem(KEY,JSON.stringify(q));return true}catch(e){return false}};
+const appVersion=([...document.querySelectorAll("body>small")].map(x=>x.textContent.match(/v\d+\.\d+/)).find(Boolean)||[""])[0];
+
+const pickList=(id,label)=>[el("label",{textContent:label,htmlFor:id}),el("select",{id})];
+const fill=(s,items)=>{s.textContent="";s.append(el("option",{value:"",textContent:"Pick One"}),...items.map(t=>el("option",{value:t,textContent:t})))};
+const [areaL,area]=pickList("fbarea","Where Is It?"),[partL,part]=pickList("fbpart","Which Part?"),[kindL,kind]=pickList("fbkind","What Is Wrong?");
+const details=el("textarea",{id:"fbdetails",rows:5,maxLength:1500,placeholder:"What did you enter, what did you get, and what did you expect?"});
+const contact=el("input",{type:"text",id:"fbcontact",maxLength:120,autocomplete:"off",placeholder:"Leave blank to stay anonymous"});
+const note=el("div",{className:"formula",id:"fbnote",hidden:true});note.setAttribute("role","status");
+const tell=t=>{note.textContent=t;note.hidden=!t};
+const send=el("button",{type:"button",id:"fbsend",textContent:"Send Feedback"}),close=el("button",{type:"button",id:"fbclose",textContent:"Close"});
+const box=el("div",{id:"fbbox",className:"card center"},el("h2",{textContent:"Send Feedback"}),
+ areaL,area,partL,part,kindL,kind,
+ el("label",{textContent:"Details",htmlFor:"fbdetails"}),details,
+ el("label",{textContent:"Name Or Contact (Optional)",htmlFor:"fbcontact"}),contact,
+ el("p",{className:"fbsmall",textContent:"Sends only what you enter here and the app version, through Google Forms. Your saved points and location are not sent. Do not include sensitive incident or personal information."}),
+ note,el("div",{className:"sec"},send,close));
+const wrap=el("div",{id:"feedback",hidden:true},box);
+wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","Send Feedback");
+document.body.append(wrap);
+document.head.append(el("style",{textContent:"#feedback{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));box-sizing:border-box}#feedback[hidden]{display:none}#fbbox{width:100%;max-width:430px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0;box-sizing:border-box;background:var(--card)}#fbbox label{margin-top:10px}#fbbox textarea{text-align:left}#fbbox .fbsmall{font-size:14px}#fbbox .sec button{flex:1;min-height:48px}"}));
+
+fill(area,Object.keys(AREAS));fill(part,[]);fill(kind,KINDS);part.disabled=true;
+area.onchange=()=>{fill(part,AREAS[area.value]||[]);part.disabled=!area.value;tell("")};
+let back=null;
+const open=()=>{back=document.activeElement;tell("");wrap.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";area.focus()};
+const shutBox=()=>{wrap.hidden=true;document.body.style.overflow="";if(back)back.focus()};
+close.onclick=shutBox;
+wrap.onclick=e=>{if(e.target===wrap)shutBox()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!wrap.hidden)shutBox()});
+
+let sending=false;
+async function flush(){
+ if(sending||!FEEDBACK.url||!navigator.onLine)return;sending=true;
+ try{let q;while((q=waiting()).length){const d=new URLSearchParams();for(const[k,id]of Object.entries(FEEDBACK.f))if(id)d.set(id,q[0][k]||"");
+   const stop=new AbortController(),t=setTimeout(()=>stop.abort(),15000);
+   try{await fetch(FEEDBACK.url,{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",body:d,signal:stop.signal})}finally{clearTimeout(t)}
+   if(!keep(waiting().slice(1)))break}}
+ catch(e){}finally{sending=false;status()}}
+const count=el("div",{className:"formula",id:"fbwaiting",hidden:true});count.setAttribute("role","status");
+function status(){const n=waiting().length;count.hidden=!n;count.textContent=n?`${n} feedback message${n>1?"s":""} waiting on this phone. Sends when the app is open with service.`:""}
+send.onclick=async()=>{
+ const miss=[[area,"Pick where it is."],[part,"Pick which part."],[kind,"Pick what is wrong."],[details,"Type some details."]].find(([x])=>!x.value.trim());
+ if(miss){tell(miss[1]);miss[0].focus();return}
+ const q=waiting();if(q.length>=MAX){tell("Too many messages are waiting. Open the app with service first.");return}
+ q.push({area:area.value,part:part.value,problem:kind.value,details:details.value.trim(),contact:contact.value.trim()||"Anonymous",version:appVersion});
+ if(!keep(q)){tell("Could not save on this phone. Your feedback was not sent.");return}
+ send.disabled=true;tell("Sending\u2026");await flush();send.disabled=false;status();
+ details.value="";contact.value="";area.value="";kind.value="";fill(part,[]);part.disabled=true;
+ tell(waiting().length?"No service right now. Saved on this phone. It will send when the app is open with service.":"Sent. Thank you.");note.scrollIntoView({block:"nearest"})};
+const card=el("div",{className:"card center",id:"feedbackcard"},el("h2",{textContent:"Send Feedback"}),el("p",{textContent:"Report a problem or share an idea. You can stay anonymous."}),count,el("button",{type:"button",id:"fbopen",textContent:"Send Feedback",onclick:open}));
+$("settings").insertBefore(card,$("backupcard")||$("srccard"));
+addEventListener("online",flush);document.addEventListener("visibilitychange",()=>{if(!document.hidden)flush()});
+status();flush();
+})();
 /* ---------- first-open instructions ---------- */
 (()=>{
 const css=document.createElement("style");
@@ -1028,7 +1108,7 @@ const PARTS=[
 ["Convert Grids",["Copy a grid, then tap Paste. Or type lat long, UTM or MGRS. It converts automatically.","A shared map link with a pin in it can be pasted too.","See all 5 formats, with Copy on each and Copy All Grids.","Turn a street address into grids (needs internet/phone service)."]],
 ["Save And Share",["Save points into folders you name.","Export a folder as KML, GPX or CSV, or import one."]],
 ["Calculator",["Aircraft, Conversions, ERC And BI, Fuel Run Time, Helispot, Pumps And Hoses, Safety Zone, Sling Loads and Slope.","Weather Report with fuel moisture and PIG. Reports can be saved.","Plant Guide: download your fire region, then search it offline.","Pocket Reference and View IRPG Pages."]],
-["Settings",["Change colors and boxes, see sources and reopen these instructions.","Back Up My Data saves your points and reports to a file you can restore.","In Calculator, pick Custom Value in a list to add your own. It is marked with *."]],
+["Settings",["Change colors and boxes, send feedback, see sources and reopen these instructions.","Back Up My Data saves your points and reports to a file you can restore.","In Calculator, pick Custom Value in a list to add your own. It is marked with *."]],
 ["Good To Know",["Works with no service after it has fully loaded once.","Saved points and reports stay on this phone. Deleting the app can erase them, so export often.","A planning aid. Verify critical grids and numbers against your official references."]]];
 const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
 const wrap=make("div");wrap.id="intro";wrap.hidden=true;wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","How To Use Grid Convert");
