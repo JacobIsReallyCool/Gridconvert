@@ -91,7 +91,7 @@ input[type=number],textarea{box-sizing:border-box;width:100%;font:inherit;paddin
 <div class="sec"><button data-x="gpx">Export GPX</button><button data-x="kml">Export KML</button><button data-x="csv">Export CSV</button></div>
 <p>Import GPX, KML or CSV (points only):<br><input type="file" id="file" accept=".gpx,.kml,.csv,text/*"></p></div>
 </section>
-<small>WGS84 datum only. NAD27 map grids will be off. v4.3</small>
+<small>WGS84 datum only. NAD27 map grids will be off. v4.4</small>
 
 <script>
 // WGS84 only
@@ -627,16 +627,18 @@ const float=el("div",{id:"float",hidden:true},el("button",{type:"button",textCon
 calc.append(float);
 
 /* ---------- plant guide: each fire region downloads once, then works offline ---------- */
-const PREG=[["Alaska","alaska"],["Eastern Area","eastern"],["Great Basin","great-basin"],["Northern California","northern-california"],["Northern Rockies","northern-rockies"],["Northwest","northwest"],["Rocky Mountain","rocky-mountain"],["Southern Area","southern"],["Southern California","southern-california"],["Southwest","southwest"]];
+const PREG=[["Alaska","alaska","Whole state"],["Eastern Area","eastern","Northeast and Great Lakes, south to MO and WV"],["Great Basin","great-basin","NV, UT, southern ID, western WY"],["Northern California","northern-california","Northern CA"],["Northern Rockies","northern-rockies","MT, ND, northern ID"],["Northwest","northwest","WA, OR"],["Rocky Mountain","rocky-mountain","CO, KS, NE, SD, most of WY"],["Southern Area","southern","TX and OK east to VA and FL"],["Southern California","southern-california","Central and southern CA"],["Southwest","southwest","AZ, NM, west TX"]];
+document.head.append(el("style",{textContent:".pregs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.pregs button{width:100%;margin:0;min-height:76px;padding:8px 6px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.pregs small{font-weight:400;font-size:12px;color:#fff}.pregs button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}.ptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.ptiles button{width:100%;margin:0;padding:0 0 8px;overflow:hidden;font-size:14px;line-height:1.2;display:flex;flex-direction:column;justify-content:flex-start;gap:6px}.ptiles img,.ptiles .pnone{display:block;width:100%;height:110px;object-fit:cover}.ptiles .pnone{display:flex;align-items:center;justify-content:center;font-weight:400;font-size:12px;background:rgba(0,0,0,.25)}.ptiles span{padding:0 4px}"}));
 document.head.append(el("style",{textContent:".pimg{display:block;width:100%;height:auto;border-radius:10px;margin:4px 0}.pfig{margin:8px 0}.pfig figcaption{font-weight:700}.pcredit{font-size:12px;opacity:.8;overflow-wrap:anywhere}.pfact{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.18)}.pfact span{min-width:0;overflow-wrap:anywhere}.pfact span:last-child{text-align:right;font-weight:700}.pwarn{font-weight:700;border:2px solid #ff8a3d;border-radius:10px;padding:8px;margin:8px 0}"}));
-const PSIZE={"alaska": 0.1, "northwest": 0.1, "northern-california": 0.1, "southern-california": 0.0, "northern-rockies": 0.1, "great-basin": 0.1, "southwest": 0.3, "rocky-mountain": 0.2, "eastern": 0.0, "southern": 0.0};
-const PVER={"alaska": "56e8ae14f5", "northwest": "8324539452", "northern-california": "9fc9f21b6e", "southern-california": "1ef2652d21", "northern-rockies": "8d8af69e06", "great-basin": "129554ccc4", "southwest": "125ceb64de", "rocky-mountain": "f5311d436f", "eastern": "5bf2291042", "southern": "0ef20fb775"};
+const PSIZE={"alaska": 1.6, "northwest": 1.7, "northern-california": 1.7, "southern-california": 1.7, "northern-rockies": 1.6, "great-basin": 1.4, "southwest": 1.9, "rocky-mountain": 1.7, "eastern": 1.8, "southern": 1.7};
+const PVER={"alaska": "22b7fe22a6", "northwest": "4b701ccd87", "northern-california": "f2b918b7d0", "southern-california": "0b4394304e", "northern-rockies": "8fc1f76aab", "great-basin": "6bbb00d349", "southwest": "8f585bd595", "rocky-mountain": "30e925e149", "eastern": "1dc9fd5654", "southern": "52122736c8"};
 const pstatus=el("div",{className:"formula",id:"pstatus"}),pview=el("div",{id:"pview"});pstatus.setAttribute("role","status");
-const pregion=sel("preg",PREG.map(([n,k])=>[k,n])),ptype=sel("ptype",["All Types","Tree","Shrub","Grass","Other"]),pplant=sel("pplant",[]);
+const pregion=sel("preg",PREG.map(([n,k])=>[k,n])),pregs=el("div",{className:"pregs",id:"pregs"}),ptiles=el("div",{className:"ptiles",id:"ptiles"}),pback=el("button",{type:"button",id:"pback",textContent:"Back To All Plants",hidden:true}),ptype=sel("ptype",["All Types","Tree","Shrub","Grass","Other"]),pplant=sel("pplant",[]);
 const pget=el("button",{type:"button",id:"pget"}),pall=el("button",{type:"button",id:"pall",textContent:"Download All Regions"}),pdel=el("button",{type:"button",id:"pdel",textContent:"Delete This Download"});
-const pfind=txt("pfind"),ppick=group("Pick A Plant",field("Search By Name",pfind),field("Type",ptype),field("Plant",pplant));
-card("plant","Plant Guide",["Pick your fire region and download it while you have internet/phone service.","After that it works offline. Data: USDA PLANTS. Photos: Wikimedia Commons.","Test version: most photos are not added yet. Use the buttons under a plant to see it online. Do not rely on this alone to identify a plant."],
- group("Fire Region",field("Region",pregion),pget,pall,pstatus,pdel),ppick,pview);
+const pfind=txt("pfind"),ppick=group("Pick A Plant",field("Search By Name",pfind),field("Type",ptype),ptiles);
+card("plant","Plant Guide",["Pick your fire region and download it while you have internet/phone service.","After that it works offline. Data: USDA PLANTS. Photos: iNaturalist and Wikimedia Commons.","Tap a plant to see its photos and USDA facts. Do not rely on this alone to identify a plant."],
+ group("Fire Region",pregs,pget,pall,pstatus,pdel),ppick,pback,pview);
+let popen=false;
 let pdbP=null;const mem={};
 const pdb=()=>pdbP||(pdbP=new Promise((ok,no)=>{const r=indexedDB.open("gridplants",1);r.onupgradeneeded=()=>r.result.createObjectStore("regions");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const pdo=async(mode,fn)=>{const db=await pdb();return new Promise((ok,no)=>{const t=db.transaction("regions",mode),q=fn(t.objectStore("regions"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
@@ -649,16 +651,21 @@ async function prefresh(){if(!navigator.onLine||location.protocol==="file:")retu
 async function pdownload(k){const r=await fetch(`plants-${k}.json`,{cache:"no-cache"});if(!r.ok)throw new Error(String(r.status));const d=await r.json();
  if(!d||!Array.isArray(d.plants))throw new Error("bad file");mem[k]=d;try{await pdo("readwrite",s=>s.put(d,k));return true}catch(e){return false}}
 const rname=k=>PREG.find(x=>x[1]===k)[0];
-async function pregionChange(){const k=pregion.value,d=await pload(k);if(k!==pregion.value)return;
+async function pregionChange(){const k=pregion.value,d=await pload(k);if(k!==pregion.value)return;popen=false;
+ const got={};for(const[,x] of PREG)got[x]=!!await pload(x);if(k!==pregion.value)return;pregs.textContent="";
+ PREG.forEach(([n,x,st])=>{const b=el("button",{type:"button"},el("span",{textContent:n}),el("small",{textContent:st}),el("small",{textContent:got[x]?"\u2713 On This Phone":"Not Downloaded"}));b.dataset.region=x;b.setAttribute("aria-pressed",x===k);b.onclick=()=>{pregion.value=x;pregion.onchange()};pregs.append(b)});
  pget.textContent=d?"Download Again (Update)":`Download ${rname(k)}${size(k)}`;pdel.hidden=!d;ppick.hidden=!d;
  let have=0;for(const[,x] of PREG)if(await pload(x))have++;
  say("pstatus",[d?`Downloaded: ${d.plants.length} plants, ready offline.`:"Not downloaded yet.",`${have} of ${PREG.length} regions on this phone.`]);pfill()}
 function pfill(){const d=mem[pregion.value];const was=pplant.value;pplant.textContent="";const q=pfind.value.trim().toLowerCase();pshown=d?d.plants.filter(p=>(ptype.value==="All Types"||p.type===ptype.value)&&(!q||(p.common+" "+p.sci).toLowerCase().includes(q))).sort((a,b)=>a.common.localeCompare(b.common)):[];
- pshown.forEach(p=>pplant.add(new Option(p.common,p.s)));if(pshown.some(p=>p.s===was))pplant.value=was;pdraw()}
+ pshown.forEach(p=>pplant.add(new Option(p.common,p.s)));if(pshown.some(p=>p.s===was))pplant.value=was;else popen=false;
+ ptiles.textContent="";pshown.forEach(p=>{const i=p.hab||p.fol,b=el("button",{type:"button"},i?el("img",{src:i.d,alt:""}):el("div",{className:"pnone",textContent:"No photo yet"}),el("span",{textContent:p.common}));b.dataset.plant=p.s;
+  b.onclick=()=>{pplant.value=p.s;popen=true;pdraw();pback.scrollIntoView({block:"start"})};ptiles.append(b)});pdraw()}
+pback.onclick=()=>{const s=pplant.value;popen=false;pdraw();const b=ptiles.querySelector(`[data-plant="${s}"]`);if(b){b.scrollIntoView({block:"center"});b.focus({preventScroll:true})}};
 function pfig(label,i){const f=el("figure",{className:"pfig"},el("figcaption",{textContent:label}));
  if(!i){f.append(el("div",{textContent:"Photo not added yet."}));return f}
  f.append(el("img",{className:"pimg",src:i.d,alt:label}),el("div",{className:"pcredit"},`Photo: ${i.author}, ${i.license}. Resized. `,el("a",{href:i.url,target:"_blank",rel:"noopener",textContent:"Source"})));return f}
-function pdraw(){pview.textContent="";const p=pshown.find(x=>x.s===pplant.value);if(!p){if(mem[pregion.value])pview.append(el("div",{className:"formula",textContent:"No plant matches. Clear the search or pick All Types."}));return}
+function pdraw(){pview.textContent="";const p=pshown.find(x=>x.s===pplant.value);ppick.hidden=!mem[pregion.value]||popen;pback.hidden=!popen;if(p&&!popen)return;if(!p){if(mem[pregion.value])pview.append(el("div",{className:"formula",textContent:"No plant matches. Clear the search or pick All Types."}));return}
  const g=group(p.common,el("div",{textContent:p.sci}),el("div",{textContent:`${p.type} \u00B7 ${p.native}`}));
  if(p.warn)g.append(el("div",{className:"pwarn",textContent:p.warn}));
  g.append(pfig("Whole Plant",p.hab),pfig("Leaves, Needles Or Fuel",p.fol));
